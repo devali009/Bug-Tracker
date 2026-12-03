@@ -1,0 +1,77 @@
+const { User, Project, ProjectMember } = require('../models')
+
+const createProject = (data) => {
+    return Project.create(data)
+}
+
+const findUserById = (userId) => {
+    return User.findByPk(userId)
+}
+
+const getManagedProjects = (user) => {
+    return user.getManagedProjects()
+}
+
+const getAssignedProjects = (user) => {
+    return user.getAssignedProjects()
+}
+
+const findManagerProject = (projectId, managerId) => {
+    return Project.findOne({
+        where: {
+            id: projectId,
+            manager_id: managerId
+        }
+    })
+}
+
+const findUsersByIds = (userIds) => {
+    return User.findAll({
+        where: {
+            id: userIds
+        }
+    })
+}
+
+const assignMembers = (projectId, userIds) => {
+    return ProjectMember.bulkCreate(
+        userIds.map(userId => ({
+            project_id: projectId,
+            user_id: userId
+        })),
+        {
+            ignoreDuplicates: true
+        }
+    )
+}
+
+const saveProject = (project) => {
+    return project.save()
+}
+
+const deleteProject = (project) => {
+    return project.destroy()
+}
+
+const findProjectMembers = (projectId, userIds) => {
+    return ProjectMember.findAll({
+        where: {
+            project_id: projectId,
+            user_id: userIds
+        },
+        attributes: ['user_id']
+    })
+}
+
+module.exports = {
+    createProject,
+    findUserById,
+    getManagedProjects,
+    getAssignedProjects,
+    findManagerProject,
+    findProjectMembers,
+    findUsersByIds,
+    assignMembers,
+    saveProject,
+    deleteProject
+}

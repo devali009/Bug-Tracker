@@ -1,0 +1,59 @@
+const express = require('express')
+
+const { assignMembers } = require('../controllers/projectMemberController')
+
+const { createProject, getProjects, updateProject, deleteProject } = require('../controllers/projectController')
+
+const { createTicket, updateTicket, getProjectTickets, getTicketById } = require('../controllers/ticketController')
+
+const uploadScreenshot = require('../middleware/uploadScreenshot')
+const authenticateToken = require('../middleware/authenticateToken')
+const authorizeRoles = require('../middleware/authorizeRoles')
+
+const router = express.Router()
+
+router.post('/', authenticateToken, authorizeRoles('manager'), createProject)
+
+router.get('/', authenticateToken, getProjects)
+
+router.post(
+    '/:projectId/members',
+    authenticateToken,
+    authorizeRoles('manager'),
+    assignMembers
+)
+
+router.put(
+    '/:projectId',
+    authenticateToken,
+    authorizeRoles('manager'),
+    updateProject
+)
+
+router.delete(
+    '/:projectId',
+    authenticateToken,
+    authorizeRoles('manager'),
+    deleteProject
+)
+
+router.post(
+    '/:projectId/tickets',
+    authenticateToken,
+    authorizeRoles('manager', 'qa'),
+    uploadScreenshot,
+    createTicket
+)
+
+router.get('/:projectId/tickets', authenticateToken, getProjectTickets)
+
+router.get('/:projectId/tickets/:ticketId', authenticateToken, getTicketById)
+
+router.patch(
+    '/:projectId/tickets/:ticketId',
+    authenticateToken,
+    uploadScreenshot,
+    updateTicket
+)
+
+module.exports = router

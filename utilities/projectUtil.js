@@ -1,0 +1,63 @@
+const { ErrorCodes, UserConstants } = require('../constants')
+
+const validateProjectName = (name) => {
+    if (!name || !name.trim()) {
+        throw {
+            status: ErrorCodes.BAD_REQUEST,
+            message: 'Project name is required'
+        }
+    }
+}
+
+const validateUserExists = (user) => {
+    if (!user) {
+        throw {
+            status: ErrorCodes.NOT_FOUND,
+            message: 'User not found'
+        }
+    }
+}
+
+const validateMemberIds = (userIds) => {
+    if (!Array.isArray(userIds) || userIds.length === 0) {
+        throw {
+            status: ErrorCodes.BAD_REQUEST,
+            message: 'userIds must be a non-empty array'
+        }
+    }
+}
+
+const validateUsersExist = (users, userIds) => {
+    if (users.length !== new Set(userIds).size) {
+        throw {
+            status: ErrorCodes.BAD_REQUEST,
+            message: 'One or more users do not exist'
+        }
+    }
+}
+
+const validateAssignableUsers = (users) => {
+    const allowedRoles = [
+        UserConstants.ROLES.DEVELOPER,
+        UserConstants.ROLES.QA
+    ]
+
+    const invalidUsers = users.filter(
+        user => !allowedRoles.includes(user.user_type)
+    )
+
+    if (invalidUsers.length > 0) {
+        throw {
+            status: ErrorCodes.BAD_REQUEST,
+            message: 'Only developers and QA members can be assigned'
+        }
+    }
+}
+
+module.exports = {
+    validateProjectName,
+    validateUserExists,
+    validateMemberIds,
+    validateUsersExist,
+    validateAssignableUsers
+}
