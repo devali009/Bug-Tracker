@@ -54,10 +54,33 @@ const validateAssignableUsers = (users) => {
     }
 }
 
+const validateProjectAccess = (project, user, membership) => {
+    if (user.user_type === UserConstants.ROLES.MANAGER) {
+        if (project.manager_id !== user.id) {
+            throw {
+                status: ErrorCodes.FORBIDDEN,
+                message: 'You do not have access to this project'
+            }
+        }
+
+        return
+    }
+
+    if (!membership) {
+        throw {
+            status: ErrorCodes.FORBIDDEN,
+            message: 'You are not a member of this project'
+        }
+    }
+}
+
+
+
 module.exports = {
     validateProjectName,
     validateUserExists,
     validateMemberIds,
     validateUsersExist,
-    validateAssignableUsers
+    validateAssignableUsers,
+    validateProjectAccess
 }

@@ -63,6 +63,41 @@ const findProjectMembers = (projectId, userIds) => {
     })
 }
 
+const getAssignableUsers = () => {
+    return User.findAll({
+        where: {
+            user_type: ['dev', 'qa']
+        },
+        attributes: ['id', 'name', 'email', 'user_type'],
+        order: [['name', 'ASC']]
+    })
+}
+
+const getProjectMembers = async (projectId) => {
+    const project = await Project.findByPk(projectId)
+
+    if (!project) {
+        return null
+    }
+
+    return project.getMembers({
+        attributes: ['id', 'name', 'email', 'user_type']
+    })
+}
+
+const findProjectById = (projectId) => {
+    return Project.findByPk(projectId)
+}
+
+const findMembership = (projectId, userId) => {
+    return ProjectMember.findOne({
+        where: {
+            project_id: projectId,
+            user_id: userId
+        }
+    })
+}
+
 module.exports = {
     createProject,
     findUserById,
@@ -73,5 +108,9 @@ module.exports = {
     findUsersByIds,
     assignMembers,
     saveProject,
-    deleteProject
+    deleteProject,
+    getAssignableUsers,
+    getProjectMembers,
+    findProjectById,
+    findMembership,
 }

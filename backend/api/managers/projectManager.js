@@ -112,10 +112,40 @@ const assignMembers = async (projectId, managerId, userIds) => {
     }
 }
 
+const getAssignableUsers = () => {
+    return ProjectHandler.getAssignableUsers()
+}
+
+const getProjectMembers = async (projectId, user) => {
+    const project = await ProjectHandler.findProjectById(projectId)
+
+    if (!project) {
+        throw {
+            status: ErrorCodes.NOT_FOUND,
+            message: 'Project not found'
+        }
+    }
+
+    let membership = null
+
+    if (user.user_type !== UserConstants.ROLES.MANAGER) {
+        membership = await ProjectHandler.findMembership(
+            projectId,
+            user.id
+        )
+    }
+
+    ProjectUtil.validateProjectAccess(project, user, membership)
+
+    return ProjectHandler.getProjectMembers(projectId)
+}
+
 module.exports = {
     createProject,
     getProjects,
     updateProject,
     deleteProject,
-    assignMembers
+    assignMembers,
+    getAssignableUsers,
+    getProjectMembers
 }
