@@ -35,11 +35,13 @@ const createTicket = (data) => {
     return Ticket.create(data)
 }
 
-const findProjectTickets = (projectId) => {
-    return Ticket.findAll({
+const findProjectTickets = (projectId, limit, offset) => {
+    return Ticket.findAndCountAll({
         where: {
             project_id: projectId
         },
+        limit,
+        offset,
         order: [['createdAt', 'DESC']]
     })
 }

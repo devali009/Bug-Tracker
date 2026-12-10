@@ -12,16 +12,74 @@ const createProject = async (name, managerId) => {
     })
 }
 
-const getProjects = async (userId) => {
+const getProjectById = async (projectId, userId) => {
     const user = await ProjectHandler.findUserById(userId)
 
     ProjectUtil.validateUserExists(user)
 
-    if (user.user_type === UserConstants.ROLES.MANAGER) {
-        return ProjectHandler.getManagedProjects(user)
+    const project = await ProjectHandler.findProjectById(projectId)
+
+    ProjectUtil.validateProjectExists(project)
+
+    let membership = null
+
+    if (user.user_type !== UserConstants.ROLES.MANAGER) {
+        membership = await ProjectHandler.findMembership(
+            projectId,
+            userId
+        )
     }
 
-    return ProjectHandler.getAssignedProjects(user)
+    ProjectUtil.validateProjectAccess(project, user, membership)
+
+    return project
+}
+
+const getProjects = async (userId, query) => {
+    const user = await ProjectHandler.findUserById(userId)
+
+    ProjectUtil.validateUserExists(user)
+
+    const page = query.page === undefined ? 1 : Number(query.page)
+    const limit = query.limit === undefined ? 10 : Number(query.limit)
+
+    if (
+        !Number.isInteger(page) ||
+        !Number.isInteger(limit) ||
+        page < 1 ||
+        limit < 1 ||
+        limit > 100
+    ) {
+        throw {
+            status: ErrorCodes.BAD_REQUEST,
+            message: 'Invalid pagination parameters'
+        }
+    }
+
+    const offset = (page - 1) * limit
+
+    let projects
+    let count
+
+    if (user.user_type === UserConstants.ROLES.MANAGER) {
+        projects = await ProjectHandler.getManagedProjects(user, limit, offset)
+        count = await ProjectHandler.countManagedProjects(user)
+    } else {
+        projects = await ProjectHandler.getAssignedProjects(user, limit, offset)
+        count = await ProjectHandler.countAssignedProjects(user)
+    }
+
+    return {
+        projects,
+        pagination: {
+            currentPage: page,
+            totalPages: Math.ceil(count / limit),
+            totalRecords: count,
+            limit,
+            hasNextPage: page * limit < count,
+            hasPreviousPage: page > 1
+        }
+    }
 }
 
 const updateProject = async (projectId, managerId, name) => {
@@ -147,5 +205,6 @@ module.exports = {
     deleteProject,
     assignMembers,
     getAssignableUsers,
-    getProjectMembers
+    getProjectMembers,
+    getProjectById
 }

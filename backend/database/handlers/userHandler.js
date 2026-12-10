@@ -6,11 +6,24 @@ const findByEmail = (email) => {
     })
 }
 
+const findById = (id) => {
+    return User.findByPk(id)
+}
+
 const createUser = (userData) => {
     return User.create(userData)
 }
 
+const updateRefreshToken = async (userId, refreshToken) => {
+    return User.update(
+        { refresh_token: refreshToken },
+        { where: { id: userId } }
+    )
+}
+
 module.exports = {
     findByEmail,
-    createUser
+    findById,
+    createUser,
+    updateRefreshToken
 }

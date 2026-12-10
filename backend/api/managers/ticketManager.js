@@ -198,7 +198,7 @@ const createTicket = async (projectId, data, user, file) => {
 }
 
 
-const getProjectTickets = async (projectId, user) => {
+const getProjectTickets = async (projectId, user, query) => {
     const project = await TicketHandler.findProjectById(projectId)
 
     if (!project) {
@@ -210,9 +210,41 @@ const getProjectTickets = async (projectId, user) => {
 
     await checkProjectAccess(project, user)
 
-    return TicketHandler.findProjectTickets(projectId)
-}
+    const page = query.page === undefined ? 1 : Number(query.page)
+    const limit = query.limit === undefined ? 10 : Number(query.limit)
+    if (
+        !Number.isInteger(page) ||
+        !Number.isInteger(limit) ||
+        page < 1 ||
+        limit < 1 ||
+        limit > 100
+    ) {
+        TicketUtil.throwError(
+            ErrorCodes.BAD_REQUEST,
+            'Invalid pagination parameters'
+        )
+    }
 
+    const offset = (page - 1) * limit
+
+    const { count, rows } = await TicketHandler.findProjectTickets(
+        projectId,
+        limit,
+        offset
+    )
+
+    return {
+        tickets: rows,
+        pagination: {
+            currentPage: page,
+            totalPages: Math.ceil(count / limit),
+            totalRecords: count,
+            limit,
+            hasNextPage: page * limit < count,
+            hasPreviousPage: page > 1
+        }
+    }
+}
 
 const getTicketById = async (projectId, ticketId, user) => {
     const ticket = await TicketHandler.findTicketById(
@@ -289,6 +321,7 @@ const updateTicket = async (projectId, ticketId, data, user, file) => {
             'Title cannot be empty'
         )
     }
+    const newAssignedQA = assigned_qa === '' ? null : assigned_qa
 
     const newType = type !== undefined ? type : ticket.type
     const newStatus = status !== undefined ? status : ticket.status
@@ -300,8 +333,8 @@ const updateTicket = async (projectId, ticketId, data, user, file) => {
         newDeveloper = await validateDeveloper(projectId, assigned_to)
     }
 
-    if (assigned_qa !== undefined && assigned_qa !== null) {
-        await validateQA(projectId, assigned_qa)
+    if (newAssignedQA !== undefined && newAssignedQA !== null) {
+        await validateQA(projectId, newAssignedQA)
     }
 
     let newScreenshotPath = null
@@ -331,8 +364,8 @@ const updateTicket = async (projectId, ticketId, data, user, file) => {
             ticket.assigned_to = assigned_to
         }
 
-        if (assigned_qa !== undefined) {
-            ticket.assigned_qa = assigned_qa
+        if (newAssignedQA !== undefined) {
+            ticket.assigned_qa = newAssignedQA
         }
 
         if (newScreenshotPath) {

@@ -8,12 +8,28 @@ const findUserById = (userId) => {
     return User.findByPk(userId)
 }
 
-const getManagedProjects = (user) => {
-    return user.getManagedProjects()
+const getManagedProjects = (user, limit, offset) => {
+    return user.getManagedProjects({
+        limit,
+        offset,
+        order: [['createdAt', 'DESC']]
+    })
 }
 
-const getAssignedProjects = (user) => {
-    return user.getAssignedProjects()
+const getAssignedProjects = (user, limit, offset) => {
+    return user.getAssignedProjects({
+        limit,
+        offset,
+        order: [['createdAt', 'DESC']]
+    })
+}
+
+const countManagedProjects = (user) => {
+    return user.countManagedProjects()
+}
+
+const countAssignedProjects = (user) => {
+    return user.countAssignedProjects()
 }
 
 const findManagerProject = (projectId, managerId) => {
@@ -113,4 +129,6 @@ module.exports = {
     getProjectMembers,
     findProjectById,
     findMembership,
+    countManagedProjects,
+    countAssignedProjects,
 }

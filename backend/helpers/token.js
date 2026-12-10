@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken')
+const crypto = require('crypto')
 
-const getLoginToken = (user) => {
+const generateAccessToken = (user) => {
     return jwt.sign(
         {
             id: user.id,
@@ -8,11 +9,37 @@ const getLoginToken = (user) => {
         },
         process.env.JWT_SECRET,
         {
-            expiresIn: '1h'
+            expiresIn: '15m'
         }
     )
 }
 
+const generateRefreshToken = (user) => {
+    return jwt.sign(
+        {
+            id: user.id
+        },
+        process.env.JWT_REFRESH_SECRET,
+        {
+            expiresIn: '7d'
+        }
+    )
+}
+
+const verifyRefreshToken = (token) => {
+    return jwt.verify(token, process.env.JWT_REFRESH_SECRET)
+}
+
+const hashRefreshToken = (token) => {
+    return crypto
+        .createHash('sha256')
+        .update(token)
+        .digest('hex')
+}
+
 module.exports = {
-    getLoginToken
+    generateAccessToken,
+    generateRefreshToken,
+    verifyRefreshToken,
+    hashRefreshToken
 }

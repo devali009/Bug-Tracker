@@ -50,7 +50,8 @@ const getProjectTickets = async (req, res) => {
     try {
         const tickets = await TicketManager.getProjectTickets(
             req.params.projectId,
-            req.user
+            req.user,
+            req.query
         )
 
         return res.status(200).json(tickets)

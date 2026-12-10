@@ -98,11 +98,6 @@ const validateTicketUpdateAccess = (ticket, project, user, data) => {
                 'You are not assigned to this ticket'
             )
         }
-
-        if (assigned_to !== undefined || assigned_qa !== undefined) {
-            throwError(ErrorCodes.FORBIDDEN, 'Developers cannot reassign tickets')
-        }
-
         return
     }
 

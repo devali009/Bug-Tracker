@@ -75,6 +75,18 @@ const validateProjectAccess = (project, user, membership) => {
 }
 
 
+const validateProjectExists = (project) => {
+    if (!project) {
+        throw new Error('Project not found')
+    }
+}
+
+const validateProjectMembership = (membership) => {
+    if (!membership) {
+        throw new Error('You do not have access to this project')
+    }
+}
+
 
 module.exports = {
     validateProjectName,
@@ -82,5 +94,7 @@ module.exports = {
     validateMemberIds,
     validateUsersExist,
     validateAssignableUsers,
-    validateProjectAccess
+    validateProjectAccess,
+    validateProjectExists,
+    validateProjectMembership
 }

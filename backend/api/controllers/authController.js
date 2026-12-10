@@ -39,13 +39,22 @@ const login = async (req, res) => {
     try {
         const { email, password } = req.body
 
-        const { user, token } = await AuthManager.login(email, password)
+        const { user, accessToken, refreshToken } =
+            await AuthManager.login(email, password)
+
+        res.cookie('refreshToken', refreshToken, {
+            httpOnly: true,
+            secure: false,
+            sameSite: 'lax',
+            maxAge: 7 * 24 * 60 * 60 * 1000,
+            path: '/api/auth'
+        })
 
         return res.status(200).json({
             status: 'success',
             message: 'Login successful',
             data: {
-                token,
+                token: accessToken,
                 user: {
                     id: user.id,
                     name: user.name,
@@ -69,6 +78,68 @@ const login = async (req, res) => {
     }
 }
 
+const refresh = async (req, res) => {
+    try {
+        const refreshToken = req.cookies.refreshToken
+
+        const tokens = await AuthManager.refresh(refreshToken)
+
+        res.cookie('refreshToken', tokens.refreshToken, {
+            httpOnly: true,
+            secure: false,
+            sameSite: 'lax',
+            maxAge: 7 * 24 * 60 * 60 * 1000,
+            path: '/api/auth'
+        })
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Token refreshed successfully',
+            data: {
+                token: tokens.accessToken
+            }
+        })
+
+    } catch (error) {
+        console.error('Refresh token error:', error)
+
+        return res.status(
+            error.status || ErrorCodes.INTERNAL_SERVER_ERROR
+        ).json({
+            status: 'error',
+            message: error.status
+                ? error.message
+                : 'Could not refresh token'
+        })
+    }
+}
+
+const logout = async (req, res) => {
+    try {
+        await AuthManager.logout(req.cookies.refreshToken)
+
+        res.clearCookie('refreshToken', {
+            httpOnly: true,
+            secure: false,
+            sameSite: 'lax',
+            path: '/api/auth'
+        })
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Logged out successfully'
+        })
+
+    } catch (error) {
+        console.error('Logout error:', error)
+
+        return res.status(500).json({
+            status: 'error',
+            message: 'Could not log out'
+        })
+    }
+}
+
 const getProfile = (req, res) => {
     return res.status(200).json({
         status: 'success',
@@ -80,5 +151,7 @@ const getProfile = (req, res) => {
 module.exports = {
     register,
     login,
-    getProfile
+    getProfile,
+    refresh,
+    logout
 }

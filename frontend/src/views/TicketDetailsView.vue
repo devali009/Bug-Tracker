@@ -3,24 +3,24 @@ import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import Button from 'primevue/button'
-import Card from 'primevue/card'
 import Tag from 'primevue/tag'
-import InputText from 'primevue/inputtext'
-import Textarea from 'primevue/textarea'
 
-import api from '../services/api'
+import TicketInformation from '../components/tickets/TicketInformation.vue'
+import EditTicketForm from '../components/tickets/EditTicketForm.vue'
+
+import useTicketDetails from '../composables/useTicketDetails'
+
+import {
+    getMemberName,
+    formatTicketDate,
+    populateTicketEditForm,
+    createTicketUpdateFormData
+} from '../utils/ticketHelpers'
 
 const route = useRoute()
 const router = useRouter()
 
-const ticket = ref(null)
-const projectName = ref('')
-const members = ref([])
-
-const loading = ref(false)
-const saving = ref(false)
 const editing = ref(false)
-const error = ref('')
 const screenshot = ref(null)
 
 const user = JSON.parse(localStorage.getItem('user') || 'null')
@@ -28,6 +28,28 @@ const user = JSON.parse(localStorage.getItem('user') || 'null')
 const isManager = user?.user_type === 'manager'
 const isDeveloper = user?.user_type === 'dev'
 const isQA = user?.user_type === 'qa'
+
+const editForm = reactive({
+    title: '',
+    description: '',
+    type: 'bug',
+    status: 'new',
+    deadline: '',
+    assigned_to: '',
+    assigned_qa: ''
+})
+
+const {
+    ticket,
+    projectName,
+    members,
+    loading,
+    saving,
+    error,
+    fetchTicket: fetchTicketDetails,
+    updateTicket: saveTicket
+} = useTicketDetails()
+
 
 const canEdit = computed(() => {
     if (!ticket.value) return false
@@ -46,11 +68,15 @@ const canEdit = computed(() => {
 })
 
 const developers = computed(() => {
-    return members.value.filter(member => member.user_type === 'dev')
+    return members.value.filter(
+        member => member.user_type === 'dev'
+    )
 })
 
 const qaMembers = computed(() => {
-    return members.value.filter(member => member.user_type === 'qa')
+    return members.value.filter(
+        member => member.user_type === 'qa'
+    )
 })
 
 const availableStatuses = computed(() => {
@@ -59,65 +85,38 @@ const availableStatuses = computed(() => {
         : ['new', 'started', 'completed']
 })
 
-const editForm = reactive({
-    title: '',
-    description: '',
-    type: 'bug',
-    status: 'new',
-    deadline: '',
-    assigned_to: '',
-    assigned_qa: ''
+const statusSeverity = computed(() => {
+    if (!ticket.value) return 'secondary'
+
+    if (
+        ticket.value.status === 'completed' ||
+        ticket.value.status === 'resolved'
+    ) {
+        return 'success'
+    }
+
+    if (ticket.value.status === 'started') {
+        return 'info'
+    }
+
+    return 'warn'
 })
+
 
 watch(() => editForm.type, () => {
     editForm.status = 'new'
 })
 
-const fetchTicket = async () => {
-    try {
-        loading.value = true
-        error.value = ''
 
-        const projectId = route.params.projectId
-        const ticketId = route.params.ticketId
-
-        const [ticketResponse, projectsResponse, membersResponse] =
-            await Promise.all([
-                api.get(`/projects/${projectId}/tickets/${ticketId}`),
-                api.get('/projects'),
-                api.get(`/projects/${projectId}/members`)
-            ])
-
-        ticket.value = ticketResponse.data
-
-        const project = projectsResponse.data.find(
-            item => Number(item.id) === Number(projectId)
-        )
-
-        projectName.value = project?.name || 'Project'
-
-        members.value = membersResponse.data
-
-    } catch (err) {
-        error.value = err.response?.data?.message ||
-            'Unable to load ticket'
-    } finally {
-        loading.value = false
-    }
+const fetchTicket = () => {
+    fetchTicketDetails(
+        route.params.projectId,
+        route.params.ticketId
+    )
 }
 
 const startEditing = () => {
-    editForm.title = ticket.value.title
-    editForm.description = ticket.value.description || ''
-    editForm.type = ticket.value.type
-    editForm.status = ticket.value.status
-
-    editForm.deadline = ticket.value.deadline
-        ? ticket.value.deadline.split('T')[0]
-        : ''
-
-    editForm.assigned_to = ticket.value.assigned_to || ''
-    editForm.assigned_qa = ticket.value.assigned_qa || ''
+    populateTicketEditForm(editForm, ticket.value)
 
     screenshot.value = null
     error.value = ''
@@ -129,44 +128,28 @@ const handleScreenshot = (event) => {
 }
 
 const updateTicket = async () => {
-    try {
-        saving.value = true
-        error.value = ''
+    const formData = createTicketUpdateFormData(
+        editForm,
+        screenshot.value,
+        isManager,
+        isDeveloper
+    )
 
-        const formData = new FormData()
+    const success = await saveTicket(
+        route.params.projectId,
+        route.params.ticketId,
+        formData
+    )
 
-        formData.append('title', editForm.title)
-        formData.append('description', editForm.description)
-        formData.append('type', editForm.type)
-        formData.append('status', editForm.status)
-
-        if (editForm.deadline) {
-            formData.append('deadline', editForm.deadline)
-        }
-
-        if (isManager) {
-            formData.append('assigned_to', editForm.assigned_to)
-            formData.append('assigned_qa', editForm.assigned_qa)
-        }
-
-        if (screenshot.value) {
-            formData.append('screenshot', screenshot.value)
-        }
-
-        const response = await api.patch(
-            `/projects/${route.params.projectId}/tickets/${route.params.ticketId}`,
-            formData
-        )
-
-        ticket.value = response.data.ticket
+    if (success) {
         editing.value = false
-
-    } catch (err) {
-        error.value = err.response?.data?.message ||
-            'Unable to update ticket'
-    } finally {
-        saving.value = false
     }
+}
+
+const cancelEditing = () => {
+    editing.value = false
+    screenshot.value = null
+    error.value = ''
 }
 
 const goBack = () => {
@@ -176,13 +159,16 @@ const goBack = () => {
 onMounted(fetchTicket)
 </script>
 
-
 <template>
     <div class="dashboard">
 
         <header class="dashboard-header">
+
             <div>
-                <h2>Bug Tracker</h2>
+                <RouterLink to="/dashboard" class="brand-link">
+                    <h2>Bug Tracker</h2>
+                </RouterLink>
+
                 <p>Ticket workspace</p>
             </div>
 
@@ -190,24 +176,59 @@ onMounted(fetchTicket)
                 label="Back to Project"
                 icon="pi pi-arrow-left"
                 severity="secondary"
+                outlined
                 @click="goBack"
             />
+
         </header>
 
-        <main class="dashboard-content">
+        <main class="dashboard-content ticket-page">
 
-            <p v-if="error" class="error-message">
-                {{ error }}
-            </p>
+            <div v-if="loading" class="loading-state">
+                <i class="pi pi-spin pi-spinner"></i>
+                <p>Loading ticket details...</p>
+            </div>
 
-            <p v-if="loading">Loading ticket...</p>
+            <div v-else-if="error && !ticket" class="page-error">
+                <i class="pi pi-exclamation-circle"></i>
+                <p>{{ error }}</p>
+
+                <Button
+                    label="Back to Project"
+                    icon="pi pi-arrow-left"
+                    @click="goBack"
+                />
+            </div>
 
             <template v-else-if="ticket">
 
-                <div class="projects-heading">
-                    <div>
-                        <p>{{ projectName }}</p>
+                <div class="ticket-heading">
+
+                    <div class="ticket-heading-info">
+
+                        <div class="ticket-breadcrumb">
+                            <i class="pi pi-folder"></i>
+                            <span>{{ projectName }}</span>
+                            <i class="pi pi-angle-right"></i>
+                            <span>Ticket Details</span>
+                        </div>
+
                         <h1>{{ ticket.title }}</h1>
+
+                        <div class="ticket-badges">
+
+                            <Tag
+                                :value="ticket.type"
+                                severity="info"
+                            />
+
+                            <Tag
+                                :value="ticket.status"
+                                :severity="statusSeverity"
+                            />
+
+                        </div>
+
                     </div>
 
                     <Button
@@ -216,233 +237,106 @@ onMounted(fetchTicket)
                         icon="pi pi-pencil"
                         @click="startEditing"
                     />
+
                 </div>
 
-                <Card v-if="!editing" class="ticket-details-card">
+                <p v-if="error" class="error-message">
+                    {{ error }}
+                </p>
 
-                    <template #content>
+                <TicketInformation
+                    v-if="!editing"
+                    :ticket="ticket"
+                    :developer-name="getMemberName(members, ticket.assigned_to)"
+                    :qa-name="getMemberName(members, ticket.assigned_qa)"
+                    :deadline="formatTicketDate(ticket.deadline)"
+                    :created-date="formatTicketDate(ticket.createdAt)"
+                />
 
-                        <div class="ticket-info">
-                            <Tag :value="ticket.type" severity="info" />
-
-                            <Tag
-                                :value="ticket.status"
-                                :severity="
-                                    ticket.status === 'completed' ||
-                                    ticket.status === 'resolved'
-                                        ? 'success'
-                                        : 'warn'
-                                "
-                            />
-                        </div>
-
-                        <h3>Description</h3>
-                        <p>{{ ticket.description || 'No description provided.' }}</p>
-
-                        <div class="details-section">
-
-                            <div>
-                                <strong>Developer</strong>
-                                <p>
-                                    {{
-                                        members.find(
-                                            member => Number(member.id) ===
-                                                Number(ticket.assigned_to)
-                                        )?.name || 'Not assigned'
-                                    }}
-                                </p>
-                            </div>
-
-                            <div>
-                                <strong>Assigned QA</strong>
-                                <p>
-                                    {{
-                                        members.find(
-                                            member => Number(member.id) ===
-                                                Number(ticket.assigned_qa)
-                                        )?.name || 'Not assigned'
-                                    }}
-                                </p>
-                            </div>
-
-                            <div>
-                                <strong>Deadline</strong>
-                                <p>
-                                    {{
-                                        ticket.deadline
-                                            ? new Date(ticket.deadline).toLocaleDateString()
-                                            : 'Not set'
-                                    }}
-                                </p>
-                            </div>
-
-                            <div>
-                                <strong>Created</strong>
-                                <p>
-                                    {{ new Date(ticket.createdAt).toLocaleDateString() }}
-                                </p>
-                            </div>
-
-                        </div>
-
-                        <div v-if="ticket.screenshot" class="screenshot-section">
-                            <h3>Screenshot</h3>
-
-                            <img
-                                :src="`http://localhost:3000${ticket.screenshot}`"
-                                alt="Ticket screenshot"
-                                class="ticket-screenshot"
-                            />
-                        </div>
-
-                    </template>
-                </Card>
-
-                <Card v-else class="ticket-details-card">
-
-                    <template #title>
-                        Edit Ticket
-                    </template>
-
-                    <template #content>
-
-                        <form @submit.prevent="updateTicket">
-
-                            <div class="form-group">
-                                <label>Title</label>
-
-                                <InputText
-                                    v-model="editForm.title"
-                                    class="full-width"
-                                    required
-                                />
-                            </div>
-
-                            <div class="form-group">
-                                <label>Description</label>
-
-                                <Textarea
-                                    v-model="editForm.description"
-                                    rows="4"
-                                    class="full-width"
-                                />
-                            </div>
-
-                            <div class="form-group">
-                                <label>Type</label>
-
-                                <select
-                                    v-model="editForm.type"
-                                    class="form-input"
-                                >
-                                    <option value="bug">Bug</option>
-                                    <option value="feature">Feature</option>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Status</label>
-
-                                <select
-                                    v-model="editForm.status"
-                                    class="form-input"
-                                >
-                                    <option
-                                        v-for="status in availableStatuses"
-                                        :key="status"
-                                        :value="status"
-                                    >
-                                        {{ status }}
-                                    </option>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Deadline</label>
-
-                                <input
-                                    v-model="editForm.deadline"
-                                    type="date"
-                                    class="form-input"
-                                />
-                            </div>
-
-                            <template v-if="isManager">
-
-                                <div class="form-group">
-                                    <label>Developer</label>
-
-                                    <select
-                                        v-model="editForm.assigned_to"
-                                        class="form-input"
-                                        required
-                                    >
-                                        <option
-                                            v-for="developer in developers"
-                                            :key="developer.id"
-                                            :value="developer.id"
-                                        >
-                                            {{ developer.name }}
-                                        </option>
-                                    </select>
-                                </div>
-
-                                <div class="form-group">
-                                    <label>QA</label>
-
-                                    <select
-                                        v-model="editForm.assigned_qa"
-                                        class="form-input"
-                                    >
-                                        <option value="">Not assigned</option>
-
-                                        <option
-                                            v-for="qa in qaMembers"
-                                            :key="qa.id"
-                                            :value="qa.id"
-                                        >
-                                            {{ qa.name }}
-                                        </option>
-                                    </select>
-                                </div>
-
-                            </template>
-
-                            <div class="form-group">
-                                <label>Replace Screenshot (Optional)</label>
-
-                                <input
-                                    type="file"
-                                    accept=".png,.gif,image/png,image/gif"
-                                    @change="handleScreenshot"
-                                />
-                            </div>
-
-                            <div class="dialog-actions">
-
-                                <Button
-                                    label="Cancel"
-                                    severity="secondary"
-                                    type="button"
-                                    @click="editing = false"
-                                />
-
-                                <Button
-                                    label="Save Changes"
-                                    icon="pi pi-check"
-                                    type="submit"
-                                    :loading="saving"
-                                />
-
-                            </div>
-
-                        </form>
-
-                    </template>
-                </Card>
+                <EditTicketForm
+                    v-else
+                    :edit-form="editForm"
+                    :developers="developers"
+                    :qa-members="qaMembers"
+                    :available-statuses="availableStatuses"
+                    :is-manager="isManager"
+                    :is-developer="isDeveloper"
+                    :saving="saving"
+                    :screenshot="screenshot"
+                    @update="updateTicket"
+                    @cancel="cancelEditing"
+                    @screenshot-change="handleScreenshot"
+                />
 
             </template>
 
         </main>
+
     </div>
 </template>
+
+<style scoped>
+
+.ticket-page {
+    padding-top: 32px;
+    padding-bottom: 50px;
+}
+
+
+.ticket-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.ticket-heading-info h1 {
+    margin: 12px 0 14px;
+    color: #20252b;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.ticket-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #7b8490;
+    font-size: 14px;
+}
+
+.ticket-breadcrumb i:first-child {
+    color: #0787ed;
+}
+
+.ticket-badges {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+
+.loading-state,
+.page-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 300px;
+    color: #7b8490;
+    text-align: center;
+}
+
+.loading-state i,
+.page-error > i {
+    color: #0787ed;
+    font-size: 30px;
+}
+
+.page-error p {
+    margin: 0;
+}
+</style>

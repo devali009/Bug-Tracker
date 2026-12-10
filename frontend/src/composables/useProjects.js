@@ -1,0 +1,96 @@
+import { ref } from 'vue'
+import projectService from '../services/projectService'
+
+export default function useProjects() {
+    const projects = ref([])
+    const availableUsers = ref([])
+    const pagination = ref({
+        currentPage: 1,
+        totalPages: 1,
+        totalRecords: 0,
+        limit: 6,
+        hasNextPage: false,
+        hasPreviousPage: false
+    })
+
+    const loading = ref(false)
+    const loadingUsers = ref(false)
+    const error = ref('')
+
+    const fetchProjects = async (page = 1) => {
+        try {
+            loading.value = true
+            error.value = ''
+
+            const response = await projectService.getProjects(page, 6)
+
+            projects.value = response.projects
+            pagination.value = response.pagination
+
+        } catch (err) {
+            error.value =
+                err.response?.data?.message || 'Unable to load projects'
+        } finally {
+            loading.value = false
+        }
+    }
+
+    const createProject = async (projectName) => {
+        try {
+            error.value = ''
+
+            await projectService.createProject(projectName)
+
+            return true
+        } catch (err) {
+            error.value =
+                err.response?.data?.message || 'Unable to create project'
+
+            return false
+        }
+    }
+
+    const fetchAssignableUsers = async () => {
+        try {
+            loadingUsers.value = true
+            error.value = ''
+
+            availableUsers.value =
+                await projectService.getAssignableUsers()
+
+        } catch (err) {
+            error.value =
+                err.response?.data?.message || 'Unable to load users'
+        } finally {
+            loadingUsers.value = false
+        }
+    }
+
+    const assignMembers = async (projectId, userIds) => {
+        try {
+            error.value = ''
+
+            await projectService.assignMembers(projectId, userIds)
+
+            return true
+        } catch (err) {
+            error.value =
+                err.response?.data?.message || 'Unable to assign members'
+
+            return false
+        }
+    }
+
+    return {
+        projects,
+        availableUsers,
+        pagination,
+        loading,
+        loadingUsers,
+        error,
+        fetchProjects,
+        createProject,
+        fetchAssignableUsers,
+        assignMembers
+    }
+}

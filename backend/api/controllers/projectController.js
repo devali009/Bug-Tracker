@@ -29,12 +29,36 @@ const createProject = async (req, res) => {
 
 const getProjects = async (req, res) => {
     try {
-        const projects = await ProjectManager.getProjects(req.user.id)
+        const projects = await ProjectManager.getProjects(
+            req.user.id,
+            req.query
+        )
 
         return res.status(200).json(projects)
 
     } catch (error) {
         console.error('Get projects error:', error)
+
+        return res.status(
+            error.status || ErrorCodes.INTERNAL_SERVER_ERROR
+        ).json({
+            message: error.status
+                ? error.message
+                : ProjectConstants.MESSAGES.FETCH_FAILED
+        })
+    }
+}
+
+const getProjectById = async (req, res) => {
+    try {
+        const project = await ProjectManager.getProjectById(
+            req.params.projectId,
+            req.user.id
+        )
+
+        return res.status(200).json(project)
+    } catch (error) {
+        console.error('Get project by id error:', error)
 
         return res.status(
             error.status || ErrorCodes.INTERNAL_SERVER_ERROR
@@ -95,5 +119,6 @@ module.exports = {
     createProject,
     getProjects,
     updateProject,
-    deleteProject
+    deleteProject,
+    getProjectById
 }

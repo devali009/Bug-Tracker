@@ -28,7 +28,10 @@ const User = sequelize.define(
             type: DataTypes.STRING,
             allowNull: false
         },
-
+        refresh_token: {
+            type: DataTypes.STRING,
+            allowNull: true
+        },
         user_type: {
             type: DataTypes.ENUM('manager', 'dev', 'qa'),
             allowNull: false

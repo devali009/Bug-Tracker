@@ -1,7 +1,7 @@
 const express = require('express')
 
 const { assignMembers, getAssignableUsers, getProjectMembers } = require('../controllers/projectMemberController')
-const { createProject, getProjects, updateProject, deleteProject } = require('../controllers/projectController')
+const { createProject, getProjects, updateProject, deleteProject, getProjectById } = require('../controllers/projectController')
 
 const { createTicket, updateTicket, getProjectTickets, getTicketById } = require('../controllers/ticketController')
 
@@ -14,6 +14,15 @@ const router = express.Router()
 router.post('/', authenticateToken, authorizeRoles('manager'), createProject)
 
 router.get('/', authenticateToken, getProjects)
+
+router.get(
+    '/assignable-users',
+    authenticateToken,
+    authorizeRoles('manager'),
+    getAssignableUsers
+)
+
+router.get('/:projectId', authenticateToken, getProjectById)
 
 router.post(
     '/:projectId/members',
@@ -28,12 +37,6 @@ router.get(
     getProjectMembers
 )
 
-router.get(
-    '/assignable-users',
-    authenticateToken,
-    authorizeRoles('manager'),
-    getAssignableUsers
-)
 
 router.put(
     '/:projectId',

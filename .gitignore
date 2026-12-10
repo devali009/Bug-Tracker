@@ -61,3 +61,6 @@ appendonly.aof
 
 # Optional local configuration
 *.local
+
+
+
