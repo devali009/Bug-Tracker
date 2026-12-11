@@ -17,29 +17,37 @@ export default function useProjects() {
     const loadingUsers = ref(false)
     const error = ref('')
 
-    const fetchProjects = async (page = 1) => {
+    let latestRequest = 0
+
+    const fetchProjects = async (page = 1, search) => {
+        const request = ++latestRequest
+
         try {
             loading.value = true
             error.value = ''
 
-            const response = await projectService.getProjects(page, 6)
+            const response = await projectService.getProjects(page, 6, search)
+
+            if (request !== latestRequest) return
 
             projects.value = response.projects
             pagination.value = response.pagination
 
         } catch (err) {
+            if (request !== latestRequest) return
+
             error.value =
                 err.response?.data?.message || 'Unable to load projects'
         } finally {
-            loading.value = false
+            if (request === latestRequest) loading.value = false
         }
     }
 
-    const createProject = async (projectName) => {
+    const createProject = async (projectName, description) => {
         try {
             error.value = ''
 
-            await projectService.createProject(projectName)
+            await projectService.createProject(projectName, description)
 
             return true
         } catch (err) {

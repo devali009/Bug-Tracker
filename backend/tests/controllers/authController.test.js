@@ -45,7 +45,8 @@ describe('Authentication Controller', () => {
                 email: 'test@example.com',
                 user_type: 'dev'
             },
-            token: 'fake-jwt-token'
+            accessToken: 'fake-jwt-token',
+            refreshToken: 'fake-refresh-token'
         })
 
         const response = await request(app)

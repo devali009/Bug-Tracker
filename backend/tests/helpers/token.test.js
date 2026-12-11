@@ -13,7 +13,7 @@ describe('Token Helper', () => {
             user_type: 'dev'
         }
 
-        const token = Token.getLoginToken(user)
+        const token = Token.generateAccessToken(user)
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET)
 
@@ -21,14 +21,14 @@ describe('Token Helper', () => {
         expect(decoded.user_type).toBe('dev')
     })
 
-    test('should generate a token that expires in one hour', () => {
-        const token = Token.getLoginToken({
+    test('should generate a token that expires in 15 minutes', () => {
+        const token = Token.generateAccessToken({
             id: 1,
             user_type: 'dev'
         })
 
         const decoded = jwt.decode(token)
 
-        expect(decoded.exp - decoded.iat).toBe(3600)
+        expect(decoded.exp - decoded.iat).toBe(900)
     })
 })

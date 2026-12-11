@@ -10,6 +10,10 @@ const User = sequelize.define(
             autoIncrement: true
         },
 
+        image: {
+            type: DataTypes.STRING,
+            allowNull: true
+        },
         name: {
             type: DataTypes.STRING,
             allowNull: false

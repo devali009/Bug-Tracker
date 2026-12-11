@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import LoginView from '../views/LoginView.vue'
 import SignupView from '../views/SignupView.vue'
+import ProfileView from '../views/ProfileView.vue'
 import DashboardView from '../views/DashboardView.vue'
 import ProjectDetailsView from '../views/ProjectDetailsView.vue'
 import TicketDetailsView from '../views/TicketDetailsView.vue'
@@ -18,6 +19,11 @@ const routes = [
     {
         path: '/signup',
         component: SignupView
+    },
+    {
+        path: '/profile',
+        component: ProfileView,
+        meta: { requiresAuth: true }
     },
     {
         path: '/dashboard',

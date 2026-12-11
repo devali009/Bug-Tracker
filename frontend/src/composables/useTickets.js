@@ -19,7 +19,11 @@ export default function useTickets() {
     const error = ref('')
     const ticketError = ref('')
 
-    const fetchTickets = async (projectId, page = 1) => {
+    let latestRequest = 0
+
+    const fetchTickets = async (projectId, page = 1, search, status) => {
+        const request = ++latestRequest
+
         try {
             loadingTickets.value = true
             error.value = ''
@@ -27,20 +31,26 @@ export default function useTickets() {
             const response = await ticketService.getProjectTickets(
                 projectId,
                 page,
-                pagination.value.limit
+                pagination.value.limit,
+                search,
+                status
             )
+
+            if (request !== latestRequest) return
 
             tickets.value = response.tickets
             pagination.value = response.pagination
 
             return true
         } catch (err) {
+            if (request !== latestRequest) return
+
             error.value =
                 err.response?.data?.message || 'Unable to load tickets'
 
             return false
         } finally {
-            loadingTickets.value = false
+            if (request === latestRequest) loadingTickets.value = false
         }
     }
 

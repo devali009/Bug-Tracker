@@ -3,11 +3,12 @@ const ProjectUtil = require('../../utilities/projectUtil')
 const { ErrorCodes, UserConstants } = require('../../constants')
 const EmailUtil = require('../../utilities/emailUtil')
 
-const createProject = async (name, managerId) => {
+const createProject = async (name, managerId, description) => {
     ProjectUtil.validateProjectName(name)
 
     return ProjectHandler.createProject({
         name: name.trim(),
+        description: ProjectUtil.normalizeDescription(description),
         manager_id: managerId
     })
 }
@@ -57,16 +58,17 @@ const getProjects = async (userId, query) => {
     }
 
     const offset = (page - 1) * limit
+    const search = typeof query.search === 'string' ? query.search.trim() : ''
 
     let projects
     let count
 
     if (user.user_type === UserConstants.ROLES.MANAGER) {
-        projects = await ProjectHandler.getManagedProjects(user, limit, offset)
-        count = await ProjectHandler.countManagedProjects(user)
+        projects = await ProjectHandler.getManagedProjects(user, limit, offset, search)
+        count = await ProjectHandler.countManagedProjects(user, search)
     } else {
-        projects = await ProjectHandler.getAssignedProjects(user, limit, offset)
-        count = await ProjectHandler.countAssignedProjects(user)
+        projects = await ProjectHandler.getAssignedProjects(user, limit, offset, search)
+        count = await ProjectHandler.countAssignedProjects(user, search)
     }
 
     return {
@@ -82,7 +84,7 @@ const getProjects = async (userId, query) => {
     }
 }
 
-const updateProject = async (projectId, managerId, name) => {
+const updateProject = async (projectId, managerId, name, description) => {
     ProjectUtil.validateProjectName(name)
 
     const project = await ProjectHandler.findManagerProject(
@@ -99,6 +101,10 @@ const updateProject = async (projectId, managerId, name) => {
     }
 
     project.name = name.trim()
+
+    if (description !== undefined) {
+        project.description = ProjectUtil.normalizeDescription(description)
+    }
 
     return ProjectHandler.saveProject(project)
 }

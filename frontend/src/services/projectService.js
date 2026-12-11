@@ -1,15 +1,16 @@
 import api from './api'
 
-const getProjects = async (page = 1, limit = 6) => {
+const getProjects = async (page = 1, limit = 6, search) => {
     const response = await api.get('/projects', {
-        params: { page, limit }
+        params: { page, limit, search }
     })
     return response.data
 }
 
-const createProject = async (projectName) => {
+const createProject = async (projectName, description) => {
     const response = await api.post('/projects', {
-        name: projectName
+        name: projectName,
+        description
     })
     return response.data
 }

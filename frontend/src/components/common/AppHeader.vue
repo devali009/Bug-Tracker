@@ -1,14 +1,30 @@
 <script setup>
 import Button from 'primevue/button'
+import { useRouter } from 'vue-router'
+import api, { uploadUrl } from '../../services/api'
 
 defineProps({
     user: {
         type: Object,
         default: null
-    }
+    },
+    showBugs: Boolean
 })
 
-const emit = defineEmits(['logout'])
+const router = useRouter()
+
+const logout = async () => {
+    try {
+        await api.post('/auth/logout')
+    } catch (err) {
+        console.error('Logout failed:', err)
+    } finally {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+
+        router.push('/login')
+    }
+}
 </script>
 
 <template>
@@ -17,7 +33,7 @@ const emit = defineEmits(['logout'])
 
             <RouterLink to="/dashboard" class="brand-link">
                 <div class="brand-icon">
-                    <i class="pi pi-bug"></i>
+                    <i class="pi pi-check-circle"></i>
                 </div>
 
                 <span class="brand-name">
@@ -26,20 +42,25 @@ const emit = defineEmits(['logout'])
             </RouterLink>
 
             <nav class="main-navigation">
-                <RouterLink to="/dashboard" class="nav-link active">
+                <RouterLink to="/dashboard" class="nav-link" active-class="active">
                     <i class="pi pi-clone"></i>
                     Projects
                 </RouterLink>
+                <span v-if="showBugs" class="nav-link active">
+                    <i class="pi pi-list"></i>
+                    Bugs
+                </span>
             </nav>
 
             <div class="header-actions">
-                <div class="user-info">
-                    <div class="user-avatar">
+                <RouterLink to="/profile" class="user-info" aria-label="Customize profile">
+                    <img v-if="user?.image" :src="uploadUrl(user.image)" alt="" class="user-avatar" />
+                    <div v-else class="user-avatar">
                         {{ user?.name?.charAt(0)?.toUpperCase() || 'U' }}
                     </div>
 
                     <span>{{ user?.name || 'User' }}</span>
-                </div>
+                </RouterLink>
 
                 <Button
                     icon="pi pi-sign-out"
@@ -47,7 +68,7 @@ const emit = defineEmits(['logout'])
                     text
                     rounded
                     aria-label="Logout"
-                    @click="emit('logout')"
+                    @click="logout"
                 />
             </div>
 
@@ -57,18 +78,15 @@ const emit = defineEmits(['logout'])
 
 <style scoped>
 .dashboard-header {
-    width: 100%;
+    padding: 15px 5%;
     border-bottom: 1px solid #eeeeee;
     background: #ffffff;
 }
 
 .header-inner {
     width: 100%;
-    max-width: none;
     height: 86px;
     padding: 0 65px;
-    margin: 0;
-    box-sizing: border-box;
 
     display: flex;
     align-items: center;
@@ -81,6 +99,7 @@ const emit = defineEmits(['logout'])
     gap: 8px;
     text-decoration: none;
     color: #171717;
+    cursor: pointer;
 }
 
 .brand-icon {
@@ -146,11 +165,13 @@ const emit = defineEmits(['logout'])
     border-radius: 7px;
     font-size: 13px;
     color: #222222;
+    text-decoration: none;
 }
 
 .user-avatar {
     width: 35px;
     height: 35px;
+    object-fit: cover;
     border-radius: 50%;
     background: #122b38;
     color: white;
@@ -158,5 +179,33 @@ const emit = defineEmits(['logout'])
     justify-content: center;
     align-items: center;
     font-weight: 600;
+}
+@media (max-width: 650px) {
+    .header-inner {
+        padding: 0;
+    }
+
+    .main-navigation {
+        display: none;
+    }
+
+    .header-actions {
+        min-width: 0;
+        gap: 4px;
+    }
+
+    .user-info {
+        min-width: 0;
+    }
+
+    .user-info span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .user-avatar {
+        flex-shrink: 0;
+    }
 }
 </style>

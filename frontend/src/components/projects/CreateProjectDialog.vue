@@ -1,6 +1,7 @@
 <script setup>
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
+import Textarea from 'primevue/textarea'
 import Button from 'primevue/button'
 
 defineProps({
@@ -13,6 +14,7 @@ defineProps({
 const emit = defineEmits(['update:visible', 'create'])
 
 const projectName = defineModel('projectName')
+const description = defineModel('description')
 
 const createProject = () => {
     if (!projectName.value.trim()) {
@@ -29,7 +31,7 @@ const createProject = () => {
         @update:visible="emit('update:visible', $event)"
         modal
         header="Add new Project"
-        :style="{ width: '650px' }"
+        :style="{ width: '650px', maxWidth: 'calc(100vw - 32px)' }"
         class="project-dialog"
     >
         <form @submit.prevent="createProject">
@@ -40,9 +42,14 @@ const createProject = () => {
                     id="projectName"
                     v-model="projectName"
                     placeholder="Enter project name"
-                    class="project-input"
+                    class="project-field"
                     required
                 />
+            </div>
+
+            <div class="form-group">
+                <label for="projectDescription">Description</label>
+                <Textarea id="projectDescription" v-model="description" rows="3" class="project-field" />
             </div>
 
             <div class="dialog-actions">
@@ -79,11 +86,7 @@ const createProject = () => {
     color: #171717;
 }
 
-.project-input {
-    width: 100%;
-}
-
-:deep(.project-dialog.p-dialog) {
+:global(.project-dialog.p-dialog) {
     background: #ffffff;
     color: #171717;
     border: 1px solid #eeeeee;
@@ -91,53 +94,33 @@ const createProject = () => {
     box-shadow: 0 10px 35px rgba(0, 0, 0, 0.12);
 }
 
-:deep(.project-dialog .p-dialog-header) {
-    background: #ffffff;
-    color: #171717;
-    padding: 28px 30px 20px;
-    border-bottom: none;
-}
-
-:deep(.project-dialog .p-dialog-title) {
-    color: #171717;
-    font-size: 24px;
-    font-weight: 600;
-}
-
-:deep(.project-dialog .p-dialog-content) {
-    background: #ffffff;
-    color: #171717;
-    padding: 20px 30px 30px;
-}
-
-:deep(.project-dialog .p-dialog-header-close) {
+:global(.project-dialog .p-dialog-close-button) {
     color: #555555;
 }
 
-:deep(.project-dialog .p-dialog-header-close:hover) {
-    background: #f2f2f2;
-}
-
-:deep(.project-dialog .p-inputtext) {
+.project-field {
     width: 100%;
     min-height: 48px;
     padding: 12px 15px;
     color: #222222;
     background: #ffffff;
-    border: 1px solid #e3e3e3;
+    border: 1px solid #d6d6d6;
     border-radius: 6px;
     box-shadow: none;
     font-size: 14px;
 }
 
-:deep(.project-dialog .p-inputtext::placeholder) {
-    color: #999999;
-    opacity: 1;
+.project-field::placeholder {
+    color: #666666;
 }
 
-:deep(.project-dialog .p-inputtext:focus) {
+.project-field:focus {
     border-color: #0785ed;
     box-shadow: 0 0 0 2px rgba(7, 133, 237, 0.1);
+}
+
+.form-group + .form-group {
+    margin-top: 16px;
 }
 
 .dialog-actions {

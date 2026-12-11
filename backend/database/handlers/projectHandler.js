@@ -1,3 +1,4 @@
+const { Op } = require('sequelize')
 const { User, Project, ProjectMember } = require('../models')
 
 const createProject = (data) => {
@@ -8,28 +9,37 @@ const findUserById = (userId) => {
     return User.findByPk(userId)
 }
 
-const getManagedProjects = (user, limit, offset) => {
+const projectSearch = (search) => {
+    if (!search) return {}
+
+    const pattern = search.replace(/[\\%_]/g, '\\$&')
+    return { name: { [Op.iLike]: '%' + pattern + '%' } }
+}
+
+const getManagedProjects = (user, limit, offset, search) => {
     return user.getManagedProjects({
+        where: projectSearch(search),
         limit,
         offset,
         order: [['createdAt', 'DESC']]
     })
 }
 
-const getAssignedProjects = (user, limit, offset) => {
+const getAssignedProjects = (user, limit, offset, search) => {
     return user.getAssignedProjects({
+        where: projectSearch(search),
         limit,
         offset,
         order: [['createdAt', 'DESC']]
     })
 }
 
-const countManagedProjects = (user) => {
-    return user.countManagedProjects()
+const countManagedProjects = (user, search) => {
+    return user.countManagedProjects({ where: projectSearch(search) })
 }
 
-const countAssignedProjects = (user) => {
-    return user.countAssignedProjects()
+const countAssignedProjects = (user, search) => {
+    return user.countAssignedProjects({ where: projectSearch(search) })
 }
 
 const findManagerProject = (projectId, managerId) => {

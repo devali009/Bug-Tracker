@@ -1,3 +1,7 @@
+const fs = require('fs/promises')
+const path = require('path')
+const { randomUUID } = require('crypto')
+
 const UserHandler = require('../../database/handlers/userHandler')
 const AuthUtil = require('../../utilities/authUtil')
 const Password = require('../../helpers/password')
@@ -120,7 +124,56 @@ const logout = async (refreshToken) => {
     }
 }
 
+const getProfile = async (userId) => {
+    const user = await UserHandler.findById(userId)
+
+    if (!user) {
+        throw { status: ErrorCodes.NOT_FOUND, message: 'User not found' }
+    }
+
+    return user
+}
+
+const updateProfile = async (userId, name, file) => {
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 255) {
+        throw { status: ErrorCodes.BAD_REQUEST, message: 'Enter a name between 1 and 255 characters' }
+    }
+
+    const user = await getProfile(userId)
+    const data = { name: name.trim() }
+
+    if (!file) {
+        return UserHandler.updateProfile(user, data)
+    }
+
+    const folder = path.join(__dirname, '../../uploads/profiles')
+    const extension = file.mimetype.split('/')[1]
+    const filename = randomUUID() + '.' + extension
+    const filePath = path.join(folder, filename)
+    const previousImage = user.image
+
+    data.image = '/uploads/profiles/' + filename
+
+    await fs.mkdir(folder, { recursive: true })
+
+    try {
+        await fs.writeFile(filePath, file.buffer)
+        await UserHandler.updateProfile(user, data)
+    } catch (error) {
+        await fs.rm(filePath, { force: true }).catch(console.error)
+        throw error
+    }
+
+    if (previousImage) {
+        await fs.rm(path.join(folder, path.basename(previousImage)), { force: true }).catch(console.error)
+    }
+
+    return user
+}
+
 module.exports = {
+    getProfile,
+    updateProfile,
     register,
     login,
     refresh,

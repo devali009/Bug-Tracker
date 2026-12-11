@@ -5,7 +5,7 @@ const { createProject, getProjects, updateProject, deleteProject, getProjectById
 
 const { createTicket, updateTicket, getProjectTickets, getTicketById } = require('../controllers/ticketController')
 
-const uploadScreenshot = require('../middleware/uploadScreenshot')
+const uploadScreenshot = require('../middleware/uploadImage')('screenshot')
 const authenticateToken = require('../middleware/authenticateToken')
 const authorizeRoles = require('../middleware/authorizeRoles')
 

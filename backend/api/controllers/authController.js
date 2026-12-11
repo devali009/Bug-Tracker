@@ -59,7 +59,8 @@ const login = async (req, res) => {
                     id: user.id,
                     name: user.name,
                     email: user.email,
-                    user_type: user.user_type
+                    user_type: user.user_type,
+                    image: user.image
                 }
             }
         })
@@ -140,18 +141,54 @@ const logout = async (req, res) => {
     }
 }
 
-const getProfile = (req, res) => {
-    return res.status(200).json({
-        status: 'success',
-        message: 'Authenticated successfully',
-        user: req.user
-    })
+const profileResponse = (user) => ({
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    user_type: user.user_type,
+    image: user.image,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt
+})
+
+const getProfile = async (req, res) => {
+    try {
+        const user = await AuthManager.getProfile(req.user.id)
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Authenticated successfully',
+            user: profileResponse(user)
+        })
+    } catch (error) {
+        return res.status(error.status || ErrorCodes.INTERNAL_SERVER_ERROR).json({
+            status: 'error',
+            message: error.status ? error.message : 'Unable to load profile'
+        })
+    }
+}
+
+const updateProfile = async (req, res) => {
+    try {
+        const user = await AuthManager.updateProfile(req.user.id, req.body?.name, req.file)
+
+        return res.status(200).json({
+            status: 'success',
+            user: profileResponse(user)
+        })
+    } catch (error) {
+        return res.status(error.status || ErrorCodes.INTERNAL_SERVER_ERROR).json({
+            status: 'error',
+            message: error.status ? error.message : 'Unable to update profile'
+        })
+    }
 }
 
 module.exports = {
     register,
     login,
     getProfile,
+    updateProfile,
     refresh,
     logout
 }

@@ -88,7 +88,18 @@ const validateProjectMembership = (membership) => {
 }
 
 
+const normalizeDescription = (description) => {
+    if (description == null) return null
+
+    if (typeof description !== 'string') {
+        throw { status: ErrorCodes.BAD_REQUEST, message: 'Description must be text' }
+    }
+
+    return description.trim() || null
+}
+
 module.exports = {
+    normalizeDescription,
     validateProjectName,
     validateUserExists,
     validateMemberIds,

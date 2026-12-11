@@ -227,10 +227,19 @@ const getProjectTickets = async (projectId, user, query) => {
 
     const offset = (page - 1) * limit
 
+    const search = typeof query.search === 'string' ? query.search.trim() : ''
+    const status = query.status ?? 'all'
+
+    if (status !== 'all' && status !== 'closed' && !Object.values(TicketConstants.STATUSES).includes(status)) {
+        TicketUtil.throwError(ErrorCodes.BAD_REQUEST, 'Invalid ticket status')
+    }
+
     const { count, rows } = await TicketHandler.findProjectTickets(
         projectId,
         limit,
-        offset
+        offset,
+        search,
+        status
     )
 
     return {

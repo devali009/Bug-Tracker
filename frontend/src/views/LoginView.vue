@@ -156,24 +156,6 @@ const login = async () => {
     font-size: 28px;
 }
 
-.left-content {
-    margin-bottom: 100px;
-}
-
-.left-content h1 {
-    font-size: 36px;
-    line-height: 1.4;
-    margin-bottom: 18px;
-}
-
-.left-content p {
-    font-size: 15px;
-    line-height: 1.8;
-    opacity: 0.85;
-    max-width: 350px;
-}
-
-
 .auth-right {
     width: 60%;
     padding: 30px 50px;

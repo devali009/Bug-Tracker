@@ -280,8 +280,6 @@ const getStatusLabel = (status) => {
     background: #006bd1 !important;
 }
 
-/* Dialog styling */
-
 :global(.p-dialog.create-ticket-dialog) {
     background: #ffffff !important;
     color: #292e33 !important;

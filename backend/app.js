@@ -17,6 +17,10 @@ app.use(cookieParser())
 app.use(helmet())
 app.use(express.json())
 
+app.use('/uploads/profiles', express.static(path.join(__dirname, 'uploads/profiles'), {
+    setHeaders: (res) => res.setHeader('Cross-Origin-Resource-Policy', 'same-site')
+}))
+
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')))
 
 app.use('/api', apiRoutes)

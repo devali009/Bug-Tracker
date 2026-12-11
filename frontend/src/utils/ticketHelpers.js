@@ -10,16 +10,8 @@ export const getStatusClass = (status) => {
     return 'status-closed'
 }
 
-export const getDeveloperName = (members, id) => {
-    const developer = members.find(
-        member => Number(member.id) === Number(id)
-    )
-
-    return developer?.name || 'Not assigned'
-}
-
 export const getDeveloperInitials = (members, id) => {
-    const name = getDeveloperName(members, id)
+    const name = getMemberName(members, id)
 
     if (name === 'Not assigned') return '?'
 
@@ -64,7 +56,7 @@ export const getTicketDisplayData = (ticket, members) => {
         statusLabel: getStatusLabel(ticket.status),
         statusClass: getStatusClass(ticket.status),
         deadline: formatDate(ticket.deadline),
-        developerName: getDeveloperName(members, ticket.assigned_to),
+        developerName: getMemberName(members, ticket.assigned_to),
         developerInitials: getDeveloperInitials(members, ticket.assigned_to)
     }
 }

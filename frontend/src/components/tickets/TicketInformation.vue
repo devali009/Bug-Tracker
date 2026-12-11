@@ -1,5 +1,6 @@
 <script setup>
 import Card from 'primevue/card'
+import { uploadUrl } from '../../services/api'
 
 defineProps({
     ticket: {
@@ -23,10 +24,6 @@ defineProps({
         required: true
     }
 })
-
-const screenshotUrl = (path) => {
-    return `http://localhost:3000${path}`
-}
 </script>
 
 <template>
@@ -34,7 +31,6 @@ const screenshotUrl = (path) => {
 
         <div class="ticket-main">
 
-            <!-- Description -->
             <Card class="ticket-details-card">
                 <template #content>
                     <div class="section-heading">
@@ -54,7 +50,6 @@ const screenshotUrl = (path) => {
                 </template>
             </Card>
 
-            <!-- Screenshot -->
             <Card
                 v-if="ticket.screenshot"
                 class="ticket-details-card screenshot-card"
@@ -72,12 +67,12 @@ const screenshotUrl = (path) => {
                     </div>
 
                     <a
-                        :href="screenshotUrl(ticket.screenshot)"
+                        :href="uploadUrl(ticket.screenshot)"
                         target="_blank"
                         rel="noopener noreferrer"
                     >
                         <img
-                            :src="screenshotUrl(ticket.screenshot)"
+                            :src="uploadUrl(ticket.screenshot)"
                             alt="Ticket screenshot"
                             class="ticket-screenshot"
                         />
@@ -87,7 +82,6 @@ const screenshotUrl = (path) => {
 
         </div>
 
-        <!-- Ticket Information -->
         <aside class="ticket-sidebar">
 
             <Card class="ticket-details-card">

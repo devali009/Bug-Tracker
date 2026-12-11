@@ -10,6 +10,10 @@ const Project = sequelize.define(
             autoIncrement: true
         },
 
+        description: {
+            type: DataTypes.TEXT,
+            allowNull: true
+        },
         name: {
             type: DataTypes.STRING,
             allowNull: false

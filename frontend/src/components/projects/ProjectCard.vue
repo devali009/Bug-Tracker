@@ -55,6 +55,10 @@ const getProjectIconColor = (projectId) => {
                 {{ project.name }}
             </h3>
 
+            <p v-if="project.description" class="project-description">
+                {{ project.description }}
+            </p>
+
             <Button
                 v-if="isManager"
                 label="Manage Members"
@@ -73,8 +77,9 @@ const getProjectIconColor = (projectId) => {
 .project-card {
     min-width: 0;
     border-radius: 3px;
-    border: none;
+    border: 1px solid #e5e7eb;
     background: #ffffff;
+    color: #252b42;
     box-shadow: 0 5px 17px rgba(0, 0, 0, 0.055);
     cursor: pointer;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -134,6 +139,14 @@ const getProjectIconColor = (projectId) => {
     font-weight: 700;
     margin: 0;
     color: #111111;
+}
+
+.project-description {
+    margin-top: 8px;
+    color: #555555;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
 }
 
 .member-button {

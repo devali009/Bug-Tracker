@@ -9,7 +9,8 @@ const createProject = async (req, res) => {
     try {
         const project = await ProjectManager.createProject(
             req.body.name,
-            req.user.id
+            req.user.id,
+            req.body.description
         )
 
         return res.status(201).json(project)
@@ -75,7 +76,8 @@ const updateProject = async (req, res) => {
         const project = await ProjectManager.updateProject(
             req.params.projectId,
             req.user.id,
-            req.body.name
+            req.body.name,
+            req.body.description
         )
 
         return res.status(200).json(project)

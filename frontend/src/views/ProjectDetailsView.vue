@@ -6,19 +6,17 @@ import Button from 'primevue/button'
 
 import projectService from '../services/projectService'
 import useTickets from '../composables/useTickets'
-import useSearch from '../composables/useSearch'
 import TicketCard from '../components/tickets/TicketCard.vue'
 import TicketTable from '../components/tickets/TicketTable.vue'
 import CreateTicketDialog from '../components/tickets/CreateTicketDialog.vue'
 import TicketToolbar from '../components/tickets/TicketToolbar.vue'
-import ProjectHeader from '../components/projects/ProjectHeader.vue'
+import AppHeader from '../components/common/AppHeader.vue'
 import Pagination from '../components/common/Pagination.vue'
 
 import {
     createTicketFormData,
     getTicketDisplayData
 } from '../utils/ticketHelpers'
-
 
 const route = useRoute()
 const router = useRouter()
@@ -39,6 +37,7 @@ const {
     pagination,
     loadingTickets,
     creatingTicket,
+    error: ticketsError,
     ticketError,
     fetchTickets,
     createTicket: saveTicket
@@ -58,6 +57,7 @@ const ticketForm = reactive({
     assigned_qa: ''
 })
 
+const searchQuery = ref('')
 const selectedStatus = ref('all')
 const viewMode = ref('grid')
 
@@ -77,13 +77,11 @@ const changePage = (page) => {
     })
 }
 
-
 const developers = computed(() => {
     return members.value.filter(
         member => member.user_type === 'dev'
     )
 })
-
 
 const qas = computed(() => {
     return members.value.filter(
@@ -91,92 +89,56 @@ const qas = computed(() => {
     )
 })
 
-
 const availableStatuses = computed(() => {
     return ticketForm.type === 'bug'
         ? ['new', 'started', 'resolved']
         : ['new', 'started', 'completed']
 })
 
-
-const {
-    searchQuery,
-    filteredItems: searchedTickets
-} = useSearch(tickets, 'title')
-
-const filteredTickets = computed(() => {
-    return searchedTickets.value.filter(ticket => {
-        if (selectedStatus.value === 'closed') {
-            return ['completed', 'resolved'].includes(ticket.status)
-        }
-
-        if (selectedStatus.value === 'all') {
-            return true
-        }
-
-        return ticket.status === selectedStatus.value
-    })
-})
-
-// watch(searchQuery, () => {
-//     if (pagination.value.currentPage !== 1) {
-//         changePage(1)
-//     }
-// })
-
-
-watch(selectedStatus, () => {
-    if (pagination.value.currentPage !== 1) {
-        changePage(1)
-    }
-})
-
-const fetchProjectDetails = async () => {
-    try {
-        loading.value = true
-        error.value = ''
-
-        const projectId = route.params.projectId
-
-        const response = await projectService.getProjectDetails(projectId)
-
-        project.value = response.project
-        members.value = response.members
-
-        await fetchTickets(
-            projectId,
-            Number(route.query.page) || 1
-        )
-    } catch (err) {
-        error.value =
-            err.response?.data?.message ||
-            'Unable to load project details'
-    } finally {
-        loading.value = false
-    }
+const loadTickets = () => {
+    return fetchTickets(
+        route.params.projectId,
+        Number(route.query.page) || 1,
+        searchQuery.value,
+        selectedStatus.value
+    )
 }
 
-watch(
-    () => route.query.page,
-    (newPage) => {
-        const page = Number(newPage)
+watch(() => route.params.projectId, async (projectId, _, onCleanup) => {
+    let active = true
+    onCleanup(() => { active = false })
 
-        if (
-            newPage !== undefined &&
-            (!Number.isInteger(page) || page < 1)
-        ) {
+    project.value = null
+    loading.value = true
+    error.value = ''
+
+    try {
+        const response = await projectService.getProjectDetails(projectId)
+
+        if (active) {
+            project.value = response.project
+            members.value = response.members
+        }
+    } catch (err) {
+        if (active) error.value = err.response?.data?.message || 'Unable to load project details'
+    } finally {
+        if (active) loading.value = false
+    }
+}, { immediate: true })
+
+watch(
+    [() => route.params.projectId, () => route.query.page, searchQuery, selectedStatus],
+    ([, newPage, search, status], [, , previousSearch, previousStatus]) => {
+        const page = Number(newPage)
+        const filtersChanged = previousSearch !== undefined &&
+            (search !== previousSearch || status !== previousStatus)
+
+        if (newPage !== undefined && (filtersChanged || !Number.isInteger(page) || page < 1)) {
             changePage(1)
             return
         }
 
-        if (project.value) {
-            fetchTickets(
-                route.params.projectId,
-                page || 1
-            )
-        } else {
-            fetchProjectDetails()
-        }
+        loadTickets()
     },
     { immediate: true }
 )
@@ -222,18 +184,16 @@ const createTicket = async () => {
     if (success) {
         showCreateDialog.value = false
         resetTicketForm()
-        await fetchProjectDetails()
+        await loadTickets()
     }
 }
 
 </script>
 
-
 <template>
     <div class="project-page">
 
-        <ProjectHeader :user="user" />
-
+        <AppHeader :user="user" show-bugs />
 
         <main class="project-content">
 
@@ -241,8 +201,7 @@ const createTicket = async () => {
                 {{ error }}
             </p>
 
-
-            <div v-if="loading || loadingTickets" class="loading-state">
+            <div v-if="loading" class="loading-state">
                 Loading project...
             </div>
 
@@ -265,7 +224,6 @@ const createTicket = async () => {
 
                 </section>
 
-
                 <TicketToolbar
                     v-model:search-query="searchQuery"
                     v-model:selected-status="selectedStatus"
@@ -273,12 +231,15 @@ const createTicket = async () => {
                     :statuses="ticketStatuses"
                 />
 
+                <p v-if="ticketsError" class="error-message">{{ ticketsError }}</p>
+                <div v-else-if="loadingTickets" class="loading-state">Loading tickets...</div>
+
                 <section
-                    v-if="viewMode === 'grid' && filteredTickets.length"
+                    v-else-if="viewMode === 'grid' && tickets.length"
                     class="tickets-grid"
                 >
                     <TicketCard
-                        v-for="ticket in filteredTickets"
+                        v-for="ticket in tickets"
                         :key="ticket.id"
                         :ticket="getTicketDisplayData(ticket, members)"
                         @open="openTicket(ticket)"
@@ -286,8 +247,8 @@ const createTicket = async () => {
                 </section>
 
                     <TicketTable
-                        v-else-if="viewMode === 'list' && filteredTickets.length"
-                        :tickets="filteredTickets.map(ticket => getTicketDisplayData(ticket, members))"
+                        v-else-if="viewMode === 'list' && tickets.length"
+                        :tickets="tickets.map(ticket => getTicketDisplayData(ticket, members))"
                         @open="openTicket"
                     />
 
@@ -300,7 +261,7 @@ const createTicket = async () => {
 
                     <h3>
                         {{
-                            tickets.length
+                            searchQuery.trim() || selectedStatus !== 'all'
                                 ? 'No matching tickets'
                                 : 'No tickets yet'
                         }}
@@ -308,7 +269,7 @@ const createTicket = async () => {
 
                     <p>
                         {{
-                            tickets.length
+                            searchQuery.trim() || selectedStatus !== 'all'
                                 ? 'Try changing your search or status filter.'
                                 : 'Tickets created for this project will appear here.'
                         }}
@@ -316,8 +277,8 @@ const createTicket = async () => {
 
                 </section>
 
-
                 <Pagination
+                    v-if="!loadingTickets && !ticketsError"
                     :pagination="pagination"
                     variant="project"
                     :item-count="tickets.length"
@@ -327,7 +288,6 @@ const createTicket = async () => {
             </template>
 
         </main>
-
 
         <CreateTicketDialog
             v-model:visible="showCreateDialog"
@@ -344,16 +304,12 @@ const createTicket = async () => {
     </div>
 </template>
 
-
 <style scoped>
-
-/* PAGE */
 
 .project-page {
     min-height: 100vh;
     background: #ffffff;
     color: #292e33;
-    font-family: Arial, sans-serif;
 }
 
 .project-content {
@@ -361,8 +317,6 @@ const createTicket = async () => {
     margin: 0 auto;
     padding: 30px 0 50px;
 }
-
-/* PAGE HEADING */
 
 .page-heading {
     display: flex;
@@ -397,15 +351,11 @@ const createTicket = async () => {
     background: #006bd1 !important;
 }
 
-/* GRID VIEW */
-
 .tickets-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 15px;
 }
-
-/* EMPTY STATE */
 
 .empty-state {
     min-height: 230px;
@@ -438,8 +388,6 @@ const createTicket = async () => {
     text-align: center;
     color: #777d83;
 }
-
-/* ERROR MESSAGE */
 
 .error-message {
     padding: 10px 14px;

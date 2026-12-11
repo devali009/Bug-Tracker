@@ -21,7 +21,12 @@ const updateRefreshToken = async (userId, refreshToken) => {
     )
 }
 
+const updateProfile = (user, data) => {
+    return user.update(data)
+}
+
 module.exports = {
+    updateProfile,
     findByEmail,
     findById,
     createUser,

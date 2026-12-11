@@ -34,7 +34,7 @@ const emit = defineEmits(['open'])
                         <div class="bug-title">
                             <span
                                 class="bug-dot"
-                                :class="getStatusClass(ticket.status)"
+                                :class="ticket.statusClass"
                             ></span>
 
                             <span>{{ ticket.title }}</span>
@@ -44,26 +44,26 @@ const emit = defineEmits(['open'])
                     <td>
                         <span
                             class="status-badge"
-                            :class="getStatusClass(ticket.status)"
+                            :class="ticket.statusClass"
                         >
-                            {{ getStatusLabel(ticket.status) }}
+                            {{ ticket.statusLabel }}
                         </span>
                     </td>
 
                     <td>
                         <span class="table-date">
                             <i class="pi pi-calendar"></i>
-                            {{ formatDate(ticket.deadline) }}
+                            {{ ticket.deadline }}
                         </span>
                     </td>
 
                     <td>
                         <div class="table-assignee">
                             <span class="assignee-avatar">
-                                {{ getDeveloperInitials(ticket.assigned_to) }}
+                                {{ ticket.developerInitials }}
                             </span>
 
-                            {{ getDeveloperName(ticket.assigned_to) }}
+                            {{ ticket.developerName }}
                         </div>
                     </td>
 
@@ -81,55 +81,6 @@ const emit = defineEmits(['open'])
         </table>
     </div>
 </template>
-
-<script>
-const getStatusLabel = (status) => {
-    const labels = {
-        new: 'Pending',
-        started: 'In progress',
-        completed: 'Closed',
-        resolved: 'Closed'
-    }
-
-    return labels[status] || status
-}
-
-const getStatusClass = (status) => {
-    if (status === 'new') return 'status-pending'
-    if (status === 'started') return 'status-progress'
-
-    return 'status-closed'
-}
-
-const formatDate = (date) => {
-    if (!date) return 'Not set'
-
-    return new Date(date).toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
-    })
-}
-
-const getDeveloperName = (ticket) => {
-    return ticket.members?.find(
-        member => Number(member.id) === Number(ticket.assigned_to)
-    )?.name || 'Not assigned'
-}
-
-const getDeveloperInitials = (ticket) => {
-    const name = getDeveloperName(ticket)
-
-    if (name === 'Not assigned') return '?'
-
-    return name
-        .split(' ')
-        .map(part => part[0])
-        .join('')
-        .substring(0, 2)
-        .toUpperCase()
-}
-</script>
 
 <style scoped>
 .tickets-table-wrapper {

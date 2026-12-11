@@ -35,7 +35,7 @@ api.interceptors.response.use(
             try {
                 if (!refreshPromise) {
                     refreshPromise = axios.post(
-                        'http://localhost:3000/api/auth/refresh',
+                        api.defaults.baseURL + '/auth/refresh',
                         {},
                         { withCredentials: true }
                     ).finally(() => {
@@ -64,5 +64,7 @@ api.interceptors.response.use(
         return Promise.reject(error)
     }
 )
+
+export const uploadUrl = (path) => new URL(path, api.defaults.baseURL).href
 
 export default api

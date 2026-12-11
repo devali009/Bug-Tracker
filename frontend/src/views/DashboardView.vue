@@ -13,7 +13,6 @@ import ProjectCard from '../components/projects/ProjectCard.vue'
 import Pagination from '../components/common/Pagination.vue'
 
 import useProjects from '../composables/useProjects'
-import useSearch from '../composables/useSearch'
 
 const router = useRouter()
 const route = useRoute()
@@ -35,16 +34,14 @@ const {
 } = useProjects()
 
 const projectName = ref('')
+const projectDescription = ref('')
 const showDialog = ref(false)
 
 const selectedUserIds = ref([])
 const selectedProject = ref(null)
 const showMembersDialog = ref(false)
 
-const {
-    searchQuery,
-    filteredItems: filteredProjects
-} = useSearch(projects)
+const searchQuery = ref('')
 
 const changePage = (page) => {
     router.push({
@@ -55,26 +52,21 @@ const changePage = (page) => {
     })
 }
 
-// watch(searchQuery, () => {
-//     if (pagination.value.currentPage !== 1) {
-//         changePage(1)
-//     }
-// })
+const loadProjects = () => {
+    return fetchProjects(Number(route.query.page) || 1, searchQuery.value)
+}
 
 watch(
-    () => route.query.page,
-    (newPage) => {
+    [() => route.query.page, searchQuery],
+    ([newPage, search], [, previousSearch]) => {
         const page = Number(newPage)
 
-        if (
-            newPage !== undefined &&
-            (!Number.isInteger(page) || page < 1)
-        ) {
+        if (newPage !== undefined && ((previousSearch !== undefined && search !== previousSearch) || !Number.isInteger(page) || page < 1)) {
             changePage(1)
             return
         }
 
-        fetchProjects(page || 1)
+        loadProjects()
     },
     { immediate: true }
 )
@@ -84,12 +76,13 @@ const createProject = async () => {
         return
     }
 
-    const success = await saveProject(projectName.value.trim())
+    const success = await saveProject(projectName.value.trim(), projectDescription.value)
 
     if (success) {
         projectName.value = ''
+        projectDescription.value = ''
         showDialog.value = false
-        await fetchProjects(pagination.value.currentPage)
+        await loadProjects()
     }
 }
 
@@ -113,27 +106,12 @@ const assignMembers = async () => {
     }
 }
 
-const logout = async () => {
-    try {
-        await authService.logout()
-    } catch (err) {
-        console.error('Logout failed:', err)
-    } finally {
-        localStorage.removeItem('token')
-        localStorage.removeItem('user')
-
-        router.push('/login')
-    }
-}
 </script>
 
 <template>
     <div class="dashboard">
 
-        <AppHeader
-            :user="user"
-            @logout="logout"
-        />
+        <AppHeader :user="user" />
         <main class="dashboard-content">
 
             <section class="projects-topbar">
@@ -178,11 +156,11 @@ const logout = async () => {
             </div>
 
             <section
-                v-else-if="filteredProjects.length"
+                v-else-if="projects.length"
                 class="projects-grid grid-view"
             >
                 <ProjectCard
-                    v-for="project in filteredProjects"
+                    v-for="project in projects"
                     :key="project.id"
                     :project="project"
                     :is-manager="isManager"
@@ -214,6 +192,7 @@ const logout = async () => {
         <CreateProjectDialog
             v-model:visible="showDialog"
             v-model:project-name="projectName"
+            v-model:description="projectDescription"
             @create="createProject"
         />
         
@@ -230,82 +209,20 @@ const logout = async () => {
 
 <style scoped>
 
-/* Main Layout */
-
 .dashboard {
     min-height: 100vh;
     background: #ffffff;
     color: #171717;
-    font-family: Arial, sans-serif;
 }
-
-.main-navigation {
-    display: flex;
-    align-items: center;
-    gap: 32px;
-    margin-left: auto;
-    margin-right: 35px;
-}
-
-.nav-link {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    text-decoration: none;
-    color: #777777;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.nav-link.active {
-    color: #252b45;
-}
-
-.nav-link.active i {
-    color: #0785ed;
-    font-size: 17px;
-}
-
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-}
-
-.user-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: #f7f7f8;
-    padding: 8px 13px;
-    border-radius: 7px;
-    font-size: 13px;
-    color: #222222;
-}
-
-.user-avatar {
-    width: 35px;
-    height: 35px;
-    border-radius: 50%;
-    background: #122b38;
-    color: white;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-weight: 600;
-}
-
-/* Dashboard Content */
 
 .dashboard-content {
+    width: 90%;
     max-width: 1072px;
     min-height: calc(100vh - 86px);
     margin: 0 auto;
     display: flex;
     flex-direction: column;
 }
-
-/* Welcome and Search */
 
 .projects-topbar {
     min-height: 80px;
@@ -389,8 +306,6 @@ const logout = async () => {
     background: #0675d2;
 }
 
-/* Project Cards */
-
 .projects-grid {
     margin-top: 28px;
     display: grid;
@@ -400,38 +315,6 @@ const logout = async () => {
 .grid-view {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-
-.list-view {
-    grid-template-columns: 1fr;
-    gap: 15px;
-}
-
-/* List View */
-
-.list-view .project-card {
-    width: 100%;
-}
-
-.list-view .project-card :deep(.p-card-content) {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-}
-
-.list-view .project-icon {
-    margin: 0;
-    flex-shrink: 0;
-}
-
-.list-view .project-name {
-    margin: 0;
-}
-
-.list-view .member-button {
-    margin: 0 0 0 auto;
-}
-
-/* Empty and Loading States */
 
 .loading-state {
     padding: 50px 0;
@@ -459,36 +342,24 @@ const logout = async () => {
     font-size: 13px;
 }
 
-/* Pagination */
-
-.pagination-info {
-    color: #777777;
-    font-size: 12px;
-}
-
-.pagination-controls {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-}
-
-.display-label {
-    font-size: 12px;
-    color: #777777;
-}
-
-.display-limit {
-    border: 1px solid #dddddd;
-    border-radius: 4px;
-    padding: 6px 10px;
-    font-size: 12px;
-}
-
-/* Errors */
-
 .error-message {
     color: #dc2626;
     font-size: 13px;
     margin-top: 15px;
+}
+@media (max-width: 700px) {
+    .projects-topbar,
+    .project-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .project-search {
+        width: 100%;
+    }
+
+    .grid-view {
+        grid-template-columns: 1fr;
+    }
 }
 </style>

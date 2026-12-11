@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 
+import AppHeader from '../components/common/AppHeader.vue'
 import TicketInformation from '../components/tickets/TicketInformation.vue'
 import EditTicketForm from '../components/tickets/EditTicketForm.vue'
 
@@ -160,29 +161,19 @@ onMounted(fetchTicket)
 </script>
 
 <template>
-    <div class="dashboard">
+    <div class="ticket-details-page">
 
-        <header class="dashboard-header">
+        <AppHeader :user="user" show-bugs />
 
-            <div>
-                <RouterLink to="/dashboard" class="brand-link">
-                    <h2>Bug Tracker</h2>
-                </RouterLink>
-
-                <p>Ticket workspace</p>
-            </div>
-
+        <main class="ticket-page">
             <Button
                 label="Back to Project"
                 icon="pi pi-arrow-left"
                 severity="secondary"
                 outlined
+                class="back-to-project"
                 @click="goBack"
             />
-
-        </header>
-
-        <main class="dashboard-content ticket-page">
 
             <div v-if="loading" class="loading-state">
                 <i class="pi pi-spin pi-spinner"></i>
@@ -193,11 +184,6 @@ onMounted(fetchTicket)
                 <i class="pi pi-exclamation-circle"></i>
                 <p>{{ error }}</p>
 
-                <Button
-                    label="Back to Project"
-                    icon="pi pi-arrow-left"
-                    @click="goBack"
-                />
             </div>
 
             <template v-else-if="ticket">
@@ -276,8 +262,20 @@ onMounted(fetchTicket)
 </template>
 
 <style scoped>
+.back-to-project {
+    margin-bottom: 16px;
+}
+
+
+.ticket-details-page {
+    min-height: 100vh;
+    background: #f8f9fc;
+}
 
 .ticket-page {
+    width: 90%;
+    max-width: 1200px;
+    margin: 40px auto;
     padding-top: 32px;
     padding-bottom: 50px;
 }

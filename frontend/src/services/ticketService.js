@@ -1,8 +1,8 @@
 import api from './api'
 
-const getProjectTickets = async (projectId, page = 1, limit = 3) => {
+const getProjectTickets = async (projectId, page = 1, limit = 3, search, status) => {
     const response = await api.get(`/projects/${projectId}/tickets`, {
-        params: { page, limit }
+        params: { page, limit, search, status }
     })
 
     return response.data
