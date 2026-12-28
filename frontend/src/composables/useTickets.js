@@ -8,13 +8,16 @@ export default function useTickets() {
         currentPage: 1,
         totalPages: 1,
         totalRecords: 0,
-        limit: 3,
+        limit: 6,
         hasNextPage: false,
         hasPreviousPage: false
     })
 
     const loadingTickets = ref(false)
     const creatingTicket = ref(false)
+
+    const updatingStatus = ref(false)
+    const statusError = ref('')
 
     const error = ref('')
     const ticketError = ref('')
@@ -54,6 +57,29 @@ export default function useTickets() {
         }
     }
 
+    const updateTicketStatus = async (projectId, ticketId, status) => {
+        updatingStatus.value = true
+        statusError.value = ''
+
+        try {
+            await ticketService.updateTicket(
+                projectId,
+                ticketId,
+                { status }
+            )
+
+            return true
+        } catch (err) {
+            statusError.value =
+                err.response?.data?.message ||
+                'Unable to update ticket status'
+
+            return false
+        } finally {
+            updatingStatus.value = false
+        }
+    }
+
     const createTicket = async (projectId, formData) => {
         try {
             creatingTicket.value = true
@@ -80,6 +106,9 @@ export default function useTickets() {
         error,
         ticketError,
         fetchTickets,
-        createTicket
+        createTicket,
+        updatingStatus,
+        statusError,
+        updateTicketStatus        
     }
 }

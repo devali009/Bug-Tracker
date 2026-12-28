@@ -92,7 +92,7 @@ const openMembersDialog = async (project) => {
 
     showMembersDialog.value = true
 
-    await fetchAssignableUsers()
+    await fetchAssignableUsers(project.id)
 }
 
 const assignMembers = async () => {

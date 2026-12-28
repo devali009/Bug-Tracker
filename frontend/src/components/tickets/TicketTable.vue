@@ -8,7 +8,7 @@ defineProps({
     }
 })
 
-const emit = defineEmits(['open'])
+const emit = defineEmits(['open', 'action'])
 </script>
 
 <template>
@@ -69,10 +69,12 @@ const emit = defineEmits(['open'])
 
                     <td>
                         <Button
-                            icon="pi pi-ellipsis-v"
-                            class="table-action-button"
-                            aria-label="View ticket details"
-                            @click="emit('open', ticket)"
+                            icon="pi pi-ellipsis-h"
+                            class="action-btn"
+                            text
+                            rounded
+                            aria-label="Ticket actions"
+                            @click.stop="emit('action', $event, ticket)"
                         />
                     </td>
                 </tr>

@@ -3,6 +3,7 @@ import { ref, reactive, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import Button from 'primevue/button'
+import Popover from 'primevue/popover'
 
 import projectService from '../services/projectService'
 import useTickets from '../composables/useTickets'
@@ -32,6 +33,9 @@ const members = ref([])
 const loading = ref(false)
 const error = ref('')
 
+const actionPopover = ref(null)
+const selectedTicket = ref(null)
+
 const {
     tickets,
     pagination,
@@ -40,11 +44,13 @@ const {
     error: ticketsError,
     ticketError,
     fetchTickets,
-    createTicket: saveTicket
+    createTicket: saveTicket,
+    updatingStatus,
+    statusError,
+    updateTicketStatus
 } = useTickets()
 
 const showCreateDialog = ref(false)
-
 const screenshot = ref(null)
 
 const ticketForm = reactive({
@@ -67,6 +73,41 @@ const ticketStatuses = [
     { label: 'In progress', value: 'started' },
     { label: 'Closed', value: 'closed' }
 ]
+
+const openActionPopover = (event, ticket) => {
+    statusError.value = ''
+
+    selectedTicket.value = tickets.value.find(
+        item => item.id === ticket.id
+    )
+
+    if (!selectedTicket.value) return
+
+    actionPopover.value?.toggle(event)
+}
+
+const changeTicketStatus = async (status) => {
+    const ticket = selectedTicket.value
+
+    if (
+        !ticket ||
+        ticket.status === status ||
+        updatingStatus.value
+    ) {
+        return
+    }
+
+    const success = await updateTicketStatus(
+        route.params.projectId,
+        ticket.id,
+        status
+    )
+
+    if (success) {
+        actionPopover.value?.hide()
+        await loadTickets()
+    }
+}
 
 const changePage = (page) => {
     router.push({
@@ -95,6 +136,30 @@ const availableStatuses = computed(() => {
         : ['new', 'started', 'completed']
 })
 
+const actionStatuses = computed(() => {
+    if (!selectedTicket.value) return []
+
+    return [
+        {
+            label: 'Pending',
+            value: 'new',
+            class: 'status-pending'
+        },
+        {
+            label: 'In progress',
+            value: 'started',
+            class: 'status-progress'
+        },
+        {
+            label: 'Closed',
+            value: selectedTicket.value.type === 'bug'
+                ? 'resolved'
+                : 'completed',
+            class: 'status-closed'
+        }
+    ]
+})
+
 const loadTickets = () => {
     return fetchTickets(
         route.params.projectId,
@@ -104,36 +169,60 @@ const loadTickets = () => {
     )
 }
 
-watch(() => route.params.projectId, async (projectId, _, onCleanup) => {
-    let active = true
-    onCleanup(() => { active = false })
+watch(
+    () => route.params.projectId,
+    async (projectId, oldProjectID, onCleanup) => {
+        let active = true
 
-    project.value = null
-    loading.value = true
-    error.value = ''
+        onCleanup(() => {
+            active = false
+        })
 
-    try {
-        const response = await projectService.getProjectDetails(projectId)
+        project.value = null
+        loading.value = true
+        error.value = ''
 
-        if (active) {
-            project.value = response.project
-            members.value = response.members
+        try {
+            const response = await projectService.getProjectDetails(projectId)
+
+            if (active) {
+                project.value = response.project
+                members.value = response.members
+            }
+        } catch (err) {
+            if (active) {
+                error.value =
+                    err.response?.data?.message ||
+                    'Unable to load project details'
+            }
+        } finally {
+            if (active) loading.value = false
         }
-    } catch (err) {
-        if (active) error.value = err.response?.data?.message || 'Unable to load project details'
-    } finally {
-        if (active) loading.value = false
-    }
-}, { immediate: true })
+    },
+    { immediate: true }
+)
 
 watch(
-    [() => route.params.projectId, () => route.query.page, searchQuery, selectedStatus],
-    ([, newPage, search, status], [, , previousSearch, previousStatus]) => {
+    [
+        () => route.params.projectId,
+        () => route.query.page,
+        searchQuery,
+        selectedStatus
+    ],
+    (
+        [, newPage, search, status],
+        [, , previousSearch, previousStatus]
+    ) => {
         const page = Number(newPage)
-        const filtersChanged = previousSearch !== undefined &&
+
+        const filtersChanged =
+            previousSearch !== undefined &&
             (search !== previousSearch || status !== previousStatus)
 
-        if (newPage !== undefined && (filtersChanged || !Number.isInteger(page) || page < 1)) {
+        if (
+            newPage !== undefined &&
+            (filtersChanged || !Number.isInteger(page) || page < 1)
+        ) {
             changePage(1)
             return
         }
@@ -187,7 +276,6 @@ const createTicket = async () => {
         await loadTickets()
     }
 }
-
 </script>
 
 <template>
@@ -231,8 +319,13 @@ const createTicket = async () => {
                     :statuses="ticketStatuses"
                 />
 
-                <p v-if="ticketsError" class="error-message">{{ ticketsError }}</p>
-                <div v-else-if="loadingTickets" class="loading-state">Loading tickets...</div>
+                <p v-if="ticketsError" class="error-message">
+                    {{ ticketsError }}
+                </p>
+
+                <div v-else-if="loadingTickets" class="loading-state">
+                    Loading tickets...
+                </div>
 
                 <section
                     v-else-if="viewMode === 'grid' && tickets.length"
@@ -243,19 +336,18 @@ const createTicket = async () => {
                         :key="ticket.id"
                         :ticket="getTicketDisplayData(ticket, members)"
                         @open="openTicket(ticket)"
+                        @action="openActionPopover"
                     />
                 </section>
 
-                    <TicketTable
-                        v-else-if="viewMode === 'list' && tickets.length"
-                        :tickets="tickets.map(ticket => getTicketDisplayData(ticket, members))"
-                        @open="openTicket"
-                    />
+                <TicketTable
+                    v-else-if="viewMode === 'list' && tickets.length"
+                    :tickets="tickets.map(ticket => getTicketDisplayData(ticket, members))"
+                    @open="openTicket"
+                    @action="openActionPopover"
+                />
 
-                <section
-                    v-else
-                    class="empty-state"
-                >
+                <section v-else class="empty-state">
 
                     <i class="pi pi-ticket"></i>
 
@@ -289,6 +381,64 @@ const createTicket = async () => {
 
         </main>
 
+        <Popover
+            ref="actionPopover"
+            class="ticket-action-popover"
+        >
+            <div v-if="selectedTicket" class="ticket-action-content">
+
+                <h4>Change Status</h4>
+
+                <div class="ticket-action-body">
+
+                    <button
+                        v-for="status in actionStatuses"
+                        :key="status.value"
+                        type="button"
+                        class="status-option"
+                        :class="{
+                            'active-status': selectedTicket.status === status.value
+                        }"
+                        :disabled="updatingStatus"
+                        @click="changeTicketStatus(status.value)"
+                    >
+                        <span
+                            class="status-dot"
+                            :class="status.class"
+                        ></span>
+
+                        <span>{{ status.label }}</span>
+
+                        <i
+                            v-if="selectedTicket.status === status.value"
+                            class="pi pi-check status-check"
+                        ></i>
+                    </button>
+
+                </div>
+
+                <p v-if="updatingStatus" class="status-update-loading">
+                    Updating status...
+                </p>
+
+                <p v-if="statusError" class="status-update-error">
+                    {{ statusError }}
+                </p>
+
+                <div class="ticket-action-divider"></div>
+
+                <button
+                    type="button"
+                    class="ticket-details-option"
+                    @click="openTicket(selectedTicket)"
+                >
+                    <i class="pi pi-external-link"></i>
+                    View Details
+                </button>
+
+            </div>
+        </Popover>
+
         <CreateTicketDialog
             v-model:visible="showCreateDialog"
             :ticket-form="ticketForm"
@@ -315,36 +465,42 @@ const createTicket = async () => {
 .project-content {
     max-width: 1100px;
     margin: 0 auto;
-    padding: 30px 0 50px;
+    padding: 18px 24px 32px;
+    box-sizing: border-box;
 }
 
 .page-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: 28px 0 36px;
+    gap: 12px;
+    margin: 8px 0 18px;
 }
 
 .page-heading h1 {
     margin: 0;
-    font-size: 32px;
+    font-size: 24px;
     font-weight: 700;
+    line-height: 1.2;
     color: #292e33;
 }
 
 .page-heading p {
-    margin: 7px 0 0;
+    margin: 4px 0 0;
     color: #858990;
-    font-size: 14px;
+    font-size: 12px;
+    line-height: 1.4;
 }
 
 .primary-button {
     background: #087ff0 !important;
     border: 1px solid #087ff0 !important;
     color: #ffffff !important;
-    border-radius: 6px !important;
-    padding: 10px 18px !important;
-    font-size: 13px !important;
+    border-radius: 5px !important;
+    padding: 8px 14px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    flex-shrink: 0;
 }
 
 .primary-button:hover {
@@ -397,4 +553,148 @@ const createTicket = async () => {
     color: #d74758;
     font-size: 13px;
 }
+
+:global(.ticket-action-popover.p-popover) {
+    width: 260px;
+    max-width: calc(100vw - 24px);
+    background: #ffffff;
+    border: 1px solid #e3e6e9;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+:global(.ticket-action-popover .p-popover-content) {
+    padding: 18px;
+}
+
+:global(.ticket-action-popover::before),
+:global(.ticket-action-popover::after) {
+    display: none;
+}
+
+.ticket-action-content h4 {
+    margin: 0 0 16px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #292e33;
+}
+
+.ticket-action-body {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.status-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 11px 10px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: #292e33;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.status-option:hover {
+    background: #f3f5f7;
+}
+
+.active-status {
+    background: #f3f5f7;
+}
+
+.status-dot {
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+    border-radius: 50%;
+}
+
+.status-dot.status-pending {
+    background: #e65b69;
+}
+
+.status-dot.status-progress {
+    background: #3478e5;
+}
+
+.status-dot.status-closed {
+    background: #00a98d;
+}
+
+.status-check {
+    margin-left: auto;
+    font-size: 12px;
+    color: #087ff0;
+}
+
+.ticket-action-divider {
+    border-top: 1px solid #e3e6e9;
+    margin: 14px 0;
+}
+
+.ticket-details-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: #292e33;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.ticket-details-option:hover {
+    background: #f3f5f7;
+}
+
+.status-option:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.status-update-loading {
+    margin: 10px 0 0;
+    color: #858990;
+    font-size: 12px;
+}
+
+.status-update-error {
+    margin: 10px 0 0;
+    color: #d74758;
+    font-size: 12px;
+}
+
+@media (max-width: 992px) {
+    .tickets-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .project-content {
+        padding: 14px 16px 24px;
+    }
+
+    .page-heading {
+        margin: 6px 0 16px;
+    }
+
+    .page-heading h1 {
+        font-size: 22px;
+    }
+
+    .tickets-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 </style>

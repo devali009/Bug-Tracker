@@ -58,21 +58,32 @@ export default function useProjects() {
         }
     }
 
-    const fetchAssignableUsers = async () => {
-        try {
-            loadingUsers.value = true
-            error.value = ''
+const fetchAssignableUsers = async (selectedProject) => {
+    try {
+        loadingUsers.value = true
+        error.value = ''
 
-            availableUsers.value =
-                await projectService.getAssignableUsers()
+        const users = await projectService.getAssignableUsers()
 
-        } catch (err) {
-            error.value =
-                err.response?.data?.message || 'Unable to load users'
-        } finally {
-            loadingUsers.value = false
-        }
+        const members = await projectService.getProjectMembers(
+            selectedProject
+        )
+
+        const memberIds = new Set(members.map(member => member.id))
+
+        availableUsers.value = users.filter(
+            user => !memberIds.has(user.id)
+        )
+
+    } catch (err) {
+    console.error('Error fetching assignable users:', err)
+
+    error.value =
+        err.response?.data?.message || err.message || 'Unable to load users'
+    } finally {
+        loadingUsers.value = false
     }
+}
 
     const assignMembers = async (projectId, userIds) => {
         try {

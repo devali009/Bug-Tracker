@@ -5,41 +5,36 @@ defineProps({
     ticket: {
         type: Object,
         required: true
-    },
-    statusLabel: {
-        type: String,
-        required: true
-    },
-    statusClass: {
-        type: String,
-        required: true
-    },
-    deadline: {
-        type: String,
-        required: true
-    },
-    developerName: {
-        type: String,
-        required: true
-    },
-    developerInitials: {
-        type: String,
-        required: true
     }
 })
 
-const emit = defineEmits(['open'])
+const emit = defineEmits(['open', 'action'])
 </script>
 
 <template>
     <article class="ticket-grid-card">
 
         <div class="grid-card-header">
-            <h3>{{ ticket.title }}</h3>
+
+            <div class="grid-card-heading">
+
+                <h3>{{ ticket.title }}</h3>
+
+                <Button
+                    icon="pi pi-ellipsis-h"
+                    class="action-btn"
+                    text
+                    rounded
+                    aria-label="Ticket actions"
+                    @click.stop="emit('action', $event, ticket)"
+                />
+
+            </div>
 
             <span class="status-badge" :class="ticket.statusClass">
                 {{ ticket.statusLabel }}
             </span>
+
         </div>
 
         <div class="grid-card-details">
@@ -57,28 +52,33 @@ const emit = defineEmits(['open'])
                 <span>Assigned To</span>
 
                 <strong class="assigned-user">
+
                     <span class="assignee-avatar">
                         {{ ticket.developerInitials }}
                     </span>
 
                     {{ ticket.developerName }}
+
                 </strong>
             </div>
 
         </div>
 
         <div class="grid-card-footer">
+
             <Button
                 label="View Details"
                 class="view-details-button"
-                @click="emit('open')"
+                @click="emit('open', ticket)"
             />
+
         </div>
 
     </article>
 </template>
 
 <style scoped>
+
 .ticket-grid-card {
     min-width: 0;
     border: 1px solid #e3e6e9;
@@ -93,12 +93,38 @@ const emit = defineEmits(['open'])
     border-bottom: 1px solid #e5e8eb;
 }
 
-.grid-card-header h3 {
-    margin: 0 0 13px;
+.grid-card-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 13px;
+}
+
+.grid-card-heading h3 {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: #17191c;
     font-size: 16px;
     font-weight: 600;
     line-height: 1.4;
+}
+
+
+.action-btn {
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    flex-shrink: 0;
+    margin-top: -3px;
+    color: #292e33 !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+.action-btn:hover {
+    background: #e9edf2 !important;
 }
 
 .status-badge {
@@ -199,4 +225,5 @@ const emit = defineEmits(['open'])
 .view-details-button:hover {
     background: #dce3eb !important;
 }
+
 </style>
