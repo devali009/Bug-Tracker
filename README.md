@@ -26,8 +26,8 @@ Near completion; final implementation and verification are ongoing.
 | Assign project members | Yes | No | No |
 | View projects | Owned | Assigned | Assigned |
 | View issues | Owned projects | Assigned projects | Assigned projects |
-| Create and manage issues | No | Assigned projects | No |
-| Update assigned issue status | No | Yes | Yes |
+| Create and manage issues | Yes | Assigned projects | No |
+| Update assigned issue status | Yes | Yes | Yes |
 
 ## Bug and Feature Management
 
@@ -199,16 +199,7 @@ Nodemailer is used to send email via SMTP. Ethereal Email provides a development
 
 ## Testing
 
-Backend tests use Jest and Supertest. Run `npm test` from the backend directory if the test script is configured. No dedicated frontend test framework is currently used. Test coverage should include:
-
-- Authentication and role-based authorization.
-- Model validations and associations.
-- Project management and membership assignment.
-- Issue creation, assignment, and status updates.
-- Project-scoped title uniqueness.
-- PNG/GIF upload validation.
-- Email notifications and background jobs.
-- Unauthorized access and invalid input handling.
+Backend tests use Jest and Supertest. Run `npm test` from the backend directory if the test script is configured. No dedicated frontend test framework is currently used. 
 
 ## Coding Standards
 
