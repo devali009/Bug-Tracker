@@ -60,10 +60,7 @@ const checkProjectAccess = (project, user, membership) => {
 const validateTicketCreationAccess = (project, user, membership) => {
     if (user.user_type === UserConstants.ROLES.MANAGER) {
         if (project.manager_id !== user.id) {
-            throwError(
-                ErrorCodes.FORBIDDEN,
-                'You can only create tickets in your own projects'
-            )
+            throwError(ErrorCodes.FORBIDDEN, 'You can only create tickets in your own projects')
         }
 
         return
@@ -81,7 +78,7 @@ const validateTicketCreationAccess = (project, user, membership) => {
 }
 
 const validateTicketUpdateAccess = (ticket, project, user, data) => {
-    const { assigned_to, assigned_qa } = data
+    const { assigned_qa } = data
 
     if (user.user_type === UserConstants.ROLES.MANAGER) {
         if (project.manager_id !== user.id) {
@@ -93,20 +90,14 @@ const validateTicketUpdateAccess = (ticket, project, user, data) => {
 
     if (user.user_type === UserConstants.ROLES.DEVELOPER) {
         if (ticket.assigned_to !== user.id) {
-            throwError(
-                ErrorCodes.FORBIDDEN,
-                'You are not assigned to this ticket'
-            )
+            throwError(ErrorCodes.FORBIDDEN, 'You are not assigned to this ticket')
         }
         return
     }
 
     if (user.user_type === UserConstants.ROLES.QA) {
         if (ticket.assigned_qa !== user.id) {
-            throwError(
-                ErrorCodes.FORBIDDEN,
-                'You are not assigned to this ticket'
-            )
+            throwError(ErrorCodes.FORBIDDEN, 'You are not assigned to this ticket')
         }
 
         if (assigned_qa !== undefined) {
@@ -119,7 +110,6 @@ const validateTicketUpdateAccess = (ticket, project, user, data) => {
     throwError(ErrorCodes.FORBIDDEN, 'Access denied')
 }
 
-
 const validateTicketDeletionAccess = (ticket, project, user, membership) => {
     checkProjectAccess(project, user, membership)
 
@@ -129,21 +119,14 @@ const validateTicketDeletionAccess = (ticket, project, user, membership) => {
 
     if (user.user_type === UserConstants.ROLES.QA) {
         if (Number(ticket.created_by) !== Number(user.id)) {
-            throwError(
-                ErrorCodes.FORBIDDEN,
-                'You can only delete tickets created by you'
-            )
+            throwError(ErrorCodes.FORBIDDEN, 'You can only delete tickets created by you')
         }
 
         return
     }
 
-    throwError(
-        ErrorCodes.FORBIDDEN,
-        'Only QA and managers can delete tickets'
-    )
+    throwError(ErrorCodes.FORBIDDEN, 'Only QA and managers can delete tickets')
 }
-
 
 module.exports = {
     throwError,

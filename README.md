@@ -111,6 +111,8 @@ Repository layout:
 ManageBug/
 ├── frontend/    # Vue.js application
 ├── backend/     # Express API, database models and background jobs
+├── .husky/      # Git pre-commit and pre-push hooks
+├── package.json # Shared ESLint, Prettier and Husky tooling
 └── README.md
 ```
 
@@ -132,9 +134,10 @@ ManageBug/
    cd <repository-directory>
    ```
 
-2. Install dependencies in both directories:
+2. Install dependencies in the root (linting, formatting and Git hooks) and in both application directories:
 
    ```bash
+   npm install
    cd frontend
    npm install
    cd ../backend
@@ -211,7 +214,7 @@ Backend tests use Jest and Supertest. Run `npm test` from the backend directory 
 - Hash passwords with bcrypt and protect authenticated API routes using JWT verification.
 - Use Multer for uploads and validate PNG/GIF files on the server.
 - Keep local uploads and environment secrets out of version control.
-- Use ESLint and Prettier, and run linting, formatting, and tests before submitting changes.
+- Use ESLint and Prettier, and run linting, formatting, and tests before submitting changes. From the root, use `npm run lint` and `npm run format:check`; a pre-commit hook also lints and formats staged files, and a pre-push hook runs lint, the backend unit tests and the frontend build.
 
 ## Development Roadmap
 
