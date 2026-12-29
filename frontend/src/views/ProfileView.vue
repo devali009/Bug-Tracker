@@ -6,6 +6,7 @@ import InputText from 'primevue/inputtext'
 import AppHeader from '../components/common/AppHeader.vue'
 import { useProfile } from '../composables/useProfile'
 import { uploadUrl } from '../services/api'
+import { getRoleLabel } from '../utils/roles'
 
 const pictureInput = ref(null)
 const picturePreview = ref(null)
@@ -21,12 +22,6 @@ const {
     fetchProfile,
     saveProfile
 } = useProfile()
-
-const roles = {
-    manager: 'Manager',
-    dev: 'Developer',
-    qa: 'QA'
-}
 
 const avatarUrl = computed(() => {
     if (picturePreview.value) {
@@ -141,7 +136,7 @@ onUnmounted(() => {
                     </h2>
 
                     <p class="profile-role">
-                        {{ roles[profile.user_type] || profile.user_type }}
+                        {{ getRoleLabel(profile.user_type) }}
                     </p>
                 </div>
 
@@ -177,7 +172,7 @@ onUnmounted(() => {
                         <i class="pi pi-id-card field-icon"></i>
 
                         <InputText
-                            :model-value="roles[profile.user_type] || profile.user_type"
+                            :model-value="getRoleLabel(profile.user_type)"
                             aria-label="User role"
                             readonly
                         />
