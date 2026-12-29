@@ -6,6 +6,7 @@ import Button from 'primevue/button'
 import Popover from 'primevue/popover'
 
 import projectService from '../services/projectService'
+import useDebouncedSearch from '../composables/useDebouncedSearch'
 import useTickets from '../composables/useTickets'
 import TicketCard from '../components/tickets/TicketCard.vue'
 import TicketTable from '../components/tickets/TicketTable.vue'
@@ -73,6 +74,7 @@ const ticketForm = reactive({
 })
 
 const searchQuery = ref('')
+const debouncedSearch = useDebouncedSearch(searchQuery)
 const selectedStatus = ref('all')
 const viewMode = ref('grid')
 
@@ -173,7 +175,7 @@ const loadTickets = () => {
     return fetchTickets(
         route.params.projectId,
         Number(route.query.page) || 1,
-        searchQuery.value,
+        debouncedSearch.value,
         selectedStatus.value
     )
 }
@@ -215,7 +217,7 @@ watch(
     [
         () => route.params.projectId,
         () => route.query.page,
-        searchQuery,
+        debouncedSearch,
         selectedStatus
     ],
     (
