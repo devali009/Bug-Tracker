@@ -34,9 +34,18 @@ const updateTicket = async (projectId, ticketId, formData) => {
     return response.data
 }
 
+const deleteTicket = async (projectId, ticketId) => {
+    const response = await api.delete(
+        `/projects/${projectId}/tickets/${ticketId}`
+    )
+
+    return response.data
+}
+
 export default {
     getProjectTickets,
     getTicketById,
     createTicket,
-    updateTicket
+    updateTicket,
+    deleteTicket
 }

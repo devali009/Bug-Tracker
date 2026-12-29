@@ -19,6 +19,9 @@ export default function useTickets() {
     const updatingStatus = ref(false)
     const statusError = ref('')
 
+    const deletingTicket = ref(false)
+    const deleteError = ref('')
+
     const error = ref('')
     const ticketError = ref('')
 
@@ -98,6 +101,26 @@ export default function useTickets() {
         }
     }
 
+    const deleteTicket = async (projectId, ticketId) => {
+        if (deletingTicket.value) return false
+
+        try {
+            deletingTicket.value = true
+            deleteError.value = ''
+
+            await ticketService.deleteTicket(projectId, ticketId)
+
+            return true
+        } catch (err) {
+            deleteError.value =
+                err.response?.data?.message || 'Unable to delete ticket'
+
+            return false
+        } finally {
+            deletingTicket.value = false
+        }
+    }
+
     return {
         tickets,
         pagination,
@@ -109,6 +132,9 @@ export default function useTickets() {
         createTicket,
         updatingStatus,
         statusError,
-        updateTicketStatus        
+        updateTicketStatus,
+        deletingTicket,
+        deleteError,
+        deleteTicket
     }
 }

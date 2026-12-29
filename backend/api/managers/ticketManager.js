@@ -409,9 +409,69 @@ const updateTicket = async (projectId, ticketId, data, user, file) => {
     }
 }
 
+const deleteTicket = async (projectId, ticketId, user) => {
+    const project = await TicketHandler.findProjectById(projectId)
+
+    if (!project) {
+        TicketUtil.throwError(
+            ErrorCodes.NOT_FOUND,
+            'Project not found'
+        )
+    }
+
+    let membership = null
+
+    if (user.user_type !== UserConstants.ROLES.MANAGER) {
+        membership = await TicketHandler.findMembership(
+            projectId,
+            user.id
+        )
+    }
+
+    TicketUtil.checkProjectAccess(project, user, membership)
+
+    const ticket = await TicketHandler.findTicketById(
+        ticketId,
+        projectId
+    )
+
+    if (!ticket) {
+        TicketUtil.throwError(
+            ErrorCodes.NOT_FOUND,
+            'Ticket not found'
+        )
+    }
+
+    TicketUtil.validateTicketDeletionAccess(
+        ticket,
+        project,
+        user,
+        membership
+    )
+
+    const screenshotPath = ticket.screenshot
+
+    const deletedCount = await TicketHandler.deleteTicket(
+        ticketId,
+        projectId
+    )
+
+    if (!deletedCount) {
+        TicketUtil.throwError(
+            ErrorCodes.NOT_FOUND,
+            'Ticket not found'
+        )
+    }
+
+    if (screenshotPath) {
+        await deleteScreenshot(screenshotPath)
+    }
+}
+
 module.exports = {
     createTicket,
     getProjectTickets,
     getTicketById,
-    updateTicket
+    updateTicket,
+    deleteTicket
 }

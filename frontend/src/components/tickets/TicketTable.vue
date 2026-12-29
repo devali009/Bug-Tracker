@@ -85,6 +85,7 @@ const emit = defineEmits(['open', 'action'])
 </template>
 
 <style scoped>
+
 .tickets-table-wrapper {
     width: 100%;
     overflow-x: auto;
@@ -186,13 +187,18 @@ const emit = defineEmits(['open', 'action'])
     font-weight: 600;
 }
 
-.table-action-button {
-    width: 30px !important;
-    height: 30px !important;
+.action-btn {
+    width: 28px !important;
+    height: 28px !important;
     padding: 0 !important;
     background: transparent !important;
     border: none !important;
     color: #858b91 !important;
     box-shadow: none !important;
 }
+
+.action-btn:hover {
+    background: #e9edf2 !important;
+}
+
 </style>

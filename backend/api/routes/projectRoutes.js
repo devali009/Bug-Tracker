@@ -3,7 +3,7 @@ const express = require('express')
 const { assignMembers, getAssignableUsers, getProjectMembers } = require('../controllers/projectMemberController')
 const { createProject, getProjects, updateProject, deleteProject, getProjectById } = require('../controllers/projectController')
 
-const { createTicket, updateTicket, getProjectTickets, getTicketById } = require('../controllers/ticketController')
+const { createTicket, updateTicket, deleteTicket, getProjectTickets, getTicketById } = require('../controllers/ticketController')
 
 const uploadScreenshot = require('../middleware/uploadImage')('screenshot')
 const authenticateToken = require('../middleware/authenticateToken')
@@ -73,6 +73,11 @@ router.patch(
     updateTicket
 )
 
-
+router.delete(
+    '/:projectId/tickets/:ticketId',
+    authenticateToken,
+    authorizeRoles('manager', 'qa'),
+    deleteTicket
+)
 
 module.exports = router

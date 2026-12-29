@@ -120,3 +120,20 @@ export const createTicketUpdateFormData = (
 
     return formData
 }
+
+export const canDeleteTicket = (ticket, user, project, members) => {
+    if (!ticket || !user || !project) return false
+
+    if (user.user_type === 'manager') {
+        return Number(project.manager_id) === Number(user.id)
+    }
+
+    if (user.user_type === 'qa') {
+        return (
+            Number(ticket.created_by) === Number(user.id) &&
+            members.some(member => Number(member.id) === Number(user.id))
+        )
+    }
+
+    return false
+}

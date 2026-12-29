@@ -73,6 +73,15 @@ const saveTicket = (ticket) => {
     return ticket.save()
 }
 
+const deleteTicket = (ticketId, projectId) => {
+    return Ticket.destroy({
+        where: {
+            id: ticketId,
+            project_id: projectId
+        }
+    })
+}
+
 module.exports = {
     findProjectById,
     findMembership,
@@ -81,5 +90,6 @@ module.exports = {
     createTicket,
     findProjectTickets,
     findTicketById,
-    saveTicket
+    saveTicket,
+    deleteTicket
 }

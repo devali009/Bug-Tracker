@@ -110,8 +110,6 @@ const emit = defineEmits(['open', 'action'])
     font-weight: 600;
     line-height: 1.4;
 }
-
-
 .action-btn {
     width: 28px !important;
     height: 28px !important;

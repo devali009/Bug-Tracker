@@ -21,6 +21,7 @@ const TicketConstants = {
         FETCH_FAILED: 'Something went wrong while fetching tickets',
         FETCH_ONE_FAILED: 'Something went wrong while fetching the ticket',
         UPDATE_FAILED: 'Something went wrong while updating the ticket',
+        DELETE_FAILED: 'Something went wrong while deleting the ticket',
         DUPLICATE_TICKET: 'A ticket with this title already exists in this project'
     }
 }

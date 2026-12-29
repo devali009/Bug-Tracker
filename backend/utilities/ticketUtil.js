@@ -119,6 +119,32 @@ const validateTicketUpdateAccess = (ticket, project, user, data) => {
     throwError(ErrorCodes.FORBIDDEN, 'Access denied')
 }
 
+
+const validateTicketDeletionAccess = (ticket, project, user, membership) => {
+    checkProjectAccess(project, user, membership)
+
+    if (user.user_type === UserConstants.ROLES.MANAGER) {
+        return
+    }
+
+    if (user.user_type === UserConstants.ROLES.QA) {
+        if (Number(ticket.created_by) !== Number(user.id)) {
+            throwError(
+                ErrorCodes.FORBIDDEN,
+                'You can only delete tickets created by you'
+            )
+        }
+
+        return
+    }
+
+    throwError(
+        ErrorCodes.FORBIDDEN,
+        'Only QA and managers can delete tickets'
+    )
+}
+
+
 module.exports = {
     throwError,
     validateTitle,
@@ -127,5 +153,6 @@ module.exports = {
     validateTypeAndStatus,
     checkProjectAccess,
     validateTicketCreationAccess,
-    validateTicketUpdateAccess
+    validateTicketUpdateAccess,
+    validateTicketDeletionAccess
 }

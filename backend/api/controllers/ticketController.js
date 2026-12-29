@@ -108,9 +108,32 @@ const updateTicket = async (req, res) => {
     }
 }
 
+
+const deleteTicket = async (req, res) => {
+    try {
+        await TicketManager.deleteTicket(
+            req.params.projectId,
+            req.params.ticketId,
+            req.user
+        )
+
+        return res.status(200).json({
+            message: 'Ticket deleted successfully'
+        })
+
+    } catch (error) {
+        return handleError(
+            res,
+            error,
+            TicketConstants.MESSAGES.DELETE_FAILED
+        )
+    }
+}
+
 module.exports = {
     createTicket,
     getProjectTickets,
     getTicketById,
-    updateTicket
+    updateTicket,
+    deleteTicket
 }

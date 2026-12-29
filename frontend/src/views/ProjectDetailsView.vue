@@ -10,13 +10,16 @@ import useTickets from '../composables/useTickets'
 import TicketCard from '../components/tickets/TicketCard.vue'
 import TicketTable from '../components/tickets/TicketTable.vue'
 import CreateTicketDialog from '../components/tickets/CreateTicketDialog.vue'
+import DeleteTicketDialog from '../components/tickets/DeleteTicketDialog.vue'
 import TicketToolbar from '../components/tickets/TicketToolbar.vue'
 import AppHeader from '../components/common/AppHeader.vue'
 import Pagination from '../components/common/Pagination.vue'
 
+
 import {
     createTicketFormData,
-    getTicketDisplayData
+    getTicketDisplayData,
+    canDeleteTicket
 } from '../utils/ticketHelpers'
 
 const route = useRoute()
@@ -47,11 +50,17 @@ const {
     createTicket: saveTicket,
     updatingStatus,
     statusError,
-    updateTicketStatus
+    updateTicketStatus,
+    deletingTicket,
+    deleteError,
+    deleteTicket: removeTicket
 } = useTickets()
 
 const showCreateDialog = ref(false)
 const screenshot = ref(null)
+
+const showDeleteDialog = ref(false)
+const ticketToDelete = ref(null)
 
 const ticketForm = reactive({
     title: '',
@@ -241,6 +250,61 @@ const openTicket = (ticket) => {
 const openCreateDialog = () => {
     ticketError.value = ''
     showCreateDialog.value = true
+}
+
+const hasDeletePermission = (ticket) => {
+    return canDeleteTicket(
+        ticket,
+        user,
+        project.value,
+        members.value
+    )
+}
+
+const openDeleteDialog = (ticket) => {
+    if (!hasDeletePermission(ticket) || deletingTicket.value) return
+
+    actionPopover.value?.hide()
+    deleteError.value = ''
+    ticketToDelete.value = ticket
+    showDeleteDialog.value = true
+}
+
+const deleteTicket = async () => {
+    const ticket = ticketToDelete.value
+
+    if (!ticket || deletingTicket.value) return
+
+    const projectId = route.params.projectId
+
+    if (
+        String(ticket.project_id) !== String(projectId) ||
+        !hasDeletePermission(ticket)
+    ) {
+        showDeleteDialog.value = false
+        ticketToDelete.value = null
+        return
+    }
+
+    const success = await removeTicket(projectId, ticket.id)
+
+    if (!success) return
+
+    showDeleteDialog.value = false
+    ticketToDelete.value = null
+
+    if (route.params.projectId !== projectId) return
+
+    const refreshed = await loadTickets()
+
+    if (!refreshed || route.params.projectId !== projectId) return
+
+    const currentPage = Number(route.query.page) || 1
+    const lastPage = Math.max(1, pagination.value.totalPages)
+
+    if (currentPage > lastPage) {
+        changePage(lastPage)
+    }
 }
 
 const handleScreenshot = (event) => {
@@ -435,6 +499,16 @@ const createTicket = async () => {
                     <i class="pi pi-external-link"></i>
                     View Details
                 </button>
+                <button
+                    v-if="hasDeletePermission(selectedTicket)"
+                    type="button"
+                    class="ticket-delete-option"
+                    :disabled="deletingTicket"
+                    @click="openDeleteDialog(selectedTicket)"
+                >
+                    <i class="pi pi-trash"></i>
+                    Delete Ticket
+                </button>
 
             </div>
         </Popover>
@@ -449,6 +523,14 @@ const createTicket = async () => {
             :creating="creatingTicket"
             @create="createTicket"
             @screenshot-change="handleScreenshot"
+        />
+
+        <DeleteTicketDialog
+            v-model:visible="showDeleteDialog"
+            :ticket="ticketToDelete"
+            :deleting="deletingTicket"
+            :error="deleteError"
+            @confirm="deleteTicket"
         />
 
     </div>
@@ -654,6 +736,31 @@ const createTicket = async () => {
 
 .ticket-details-option:hover {
     background: #f3f5f7;
+}
+
+.ticket-delete-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px;
+    margin-top: 4px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: #d74758;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ticket-delete-option:hover {
+    background: #fff0f1;
+}
+
+.ticket-delete-option:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 .status-option:disabled {
