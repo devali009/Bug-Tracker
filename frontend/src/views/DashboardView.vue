@@ -12,6 +12,7 @@ import AppHeader from '../components/common/AppHeader.vue'
 import ProjectCard from '../components/projects/ProjectCard.vue'
 import Pagination from '../components/common/Pagination.vue'
 
+import useDebouncedSearch from '../composables/useDebouncedSearch'
 import useProjects from '../composables/useProjects'
 
 const router = useRouter()
@@ -42,6 +43,7 @@ const selectedProject = ref(null)
 const showMembersDialog = ref(false)
 
 const searchQuery = ref('')
+const debouncedSearch = useDebouncedSearch(searchQuery)
 
 const changePage = (page) => {
     router.push({
@@ -53,11 +55,11 @@ const changePage = (page) => {
 }
 
 const loadProjects = () => {
-    return fetchProjects(Number(route.query.page) || 1, searchQuery.value)
+    return fetchProjects(Number(route.query.page) || 1, debouncedSearch.value)
 }
 
 watch(
-    [() => route.query.page, searchQuery],
+    [() => route.query.page, debouncedSearch],
     ([newPage, search], [, previousSearch]) => {
         const page = Number(newPage)
 

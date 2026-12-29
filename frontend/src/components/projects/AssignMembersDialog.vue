@@ -1,9 +1,13 @@
 <script setup>
+import { computed } from 'vue'
+
 import Dialog from 'primevue/dialog'
 import MultiSelect from 'primevue/multiselect'
 import Button from 'primevue/button'
 
-defineProps({
+import { getRoleLabel } from '../../utils/roles'
+
+const props = defineProps({
     visible: {
         type: Boolean,
         default: false
@@ -24,6 +28,13 @@ const emit = defineEmits([
 ])
 
 const selectedUserIds = defineModel('selectedUserIds')
+
+const userOptions = computed(() => {
+    return props.users.map((user) => ({
+        id: user.id,
+        label: `${user.name} - ${getRoleLabel(user.user_type)}`
+    }))
+})
 
 const assignMembers = () => {
     if (selectedUserIds.value.length === 0) {
@@ -53,8 +64,8 @@ const assignMembers = () => {
             <MultiSelect
                 v-else
                 v-model="selectedUserIds"
-                :options="users"
-                optionLabel="name"
+                :options="userOptions"
+                optionLabel="label"
                 optionValue="id"
                 placeholder="Select Users"
                 display="chip"
