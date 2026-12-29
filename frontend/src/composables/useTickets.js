@@ -20,7 +20,7 @@ export default function useTickets() {
     const statusError = ref('')
 
     const deletingTicket = ref(false)
-    const deleteError = ref('')
+    const deleteError = ref('')    
 
     const error = ref('')
     const ticketError = ref('')
@@ -119,7 +119,7 @@ export default function useTickets() {
         } finally {
             deletingTicket.value = false
         }
-    }
+    }    
 
     return {
         tickets,
@@ -135,6 +135,6 @@ export default function useTickets() {
         updateTicketStatus,
         deletingTicket,
         deleteError,
-        deleteTicket
+        deleteTicket       
     }
 }
